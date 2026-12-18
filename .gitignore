@@ -1,0 +1,13 @@
+# Xcode / build
+*.xcodeproj/
+build/
+DerivedData/
+.build/
+.swiftpm/
+App/Resources/Helpers/
+
+# Local implementation plans (not tracked)
+docs/superpowers/plans/
+
+# macOS
+.DS_Store

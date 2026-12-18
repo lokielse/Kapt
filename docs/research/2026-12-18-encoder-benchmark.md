@@ -72,3 +72,19 @@ gets complaints (wulkano/Kap#1043, #1072). Note: gifski downsizes to ≤800 px w
 - VMAF is tuned for natural video. Here it is used only to rank encoders, together with PSNR.
 - The ffmpeg `-q:v` value maps to VideoToolbox `Quality = q/100`. Kapt's AVAssetWriter
   settings must be verified to reproduce these numbers.
+
+## Addendum: reproducing the results with AVAssetWriter (Kapt's actual path)
+
+A Swift spike (`AVAssetReader` → `AVAssetWriter`, H.264, `AVVideoQualityKey`, `AVVideoMaxKeyFrameIntervalKey`
+= fps × 10, `AVVideoMaxKeyFrameIntervalDurationKey` = 10) gave:
+
+| Setting | scroll KB / VMAF | static KB / VMAF |
+|---|---|---|
+| Quality 0.70, frame reordering **on** (AVAssetWriter default) | 3020 / 97.93 | 152 / 94.03 |
+| Quality 0.70, frame reordering **off** | **1382 / 98.04** | **146 / 94.05** |
+| HEVC, Quality 0.70, reordering off | 1439 / 97.49 | 200 / 93.62 |
+
+- ffmpeg's `h264_videotoolbox` disables B-frames by default; AVAssetWriter enables them. For screen
+  content, B-frames at the same Quality cost 2.2× on motion, so Kapt sets `AVVideoAllowFrameReorderingKey: false`.
+- `AVVideoQualityKey` is honoured for H.264 and HEVC (output size scales monotonically: Quality 0.3 → 63 KB,
+  0.9 → 415 KB on the static clip), despite the SDK header listing only JPEG/HEIC.

@@ -109,11 +109,16 @@ Evidence: `docs/research/2026-12-18-encoder-benchmark.md`.
 |---|---|---|
 | Codec | `AVVideoCodecType.h264`, High profile | `.hevc`, Main, `hvc1` tag |
 | Rate control | `kVTCompressionPropertyKey_Quality` = **0.70** (no bitrate target) | 0.70 |
+| Frame reordering (B-frames) | **off** (`AVVideoAllowFrameReorderingKey: false`) | off |
 | Max keyframe interval | **10 s** (`fps × 10` frames, and `MaxKeyFrameIntervalDuration` = 10) | same |
 | Pixel format/colour | 4:2:0, BT.709 tagged | same |
 | Dimensions | rounded to even | same |
 | Audio | AAC 128 kbps stereo; system + mic mixed via `AVAudioMix`, or no track if muted | same |
 
+- **B-frames off is critical.** With AVAssetWriter's default (reordering on), the scroll clip came out
+  2.4× larger at the same Quality. With it off, AVAssetWriter reproduces the ffmpeg-VideoToolbox numbers
+  (verified 2026-12-18; see research doc). `AVVideoQualityKey` is honoured for H.264/HEVC even though
+  the header comment says JPEG/HEIC only.
 - fps reduction: drop frames by timestamp (keep the first frame of each 1/fps slot). The output stays
   variable-frame-rate like the source; MP4 handles that natively.
 - Scaling: `VTPixelTransferSession` (hardware, Lanczos-class quality).
@@ -131,8 +136,10 @@ Evidence: `docs/research/2026-12-18-encoder-benchmark.md`.
   frame feeder must **sample-and-hold**: for every output slot `k/fps`, emit the latest source frame
   with PTS ≤ that time. Otherwise static stretches would collapse and the GIF would play too fast.
   gifski deduplicates identical consecutive frames itself, so this costs no file size.
-- Colour: y4m can't carry a BT.709 tag. Verify gifski's YUV→RGB interpretation with a colour-patch
-  round-trip test (ΔE < 3). If it is off, feed full-range (`C420jpeg`) frames converted accordingly.
+- Colour: read frames as 8-bit 4:2:0 video-range, BT.709 (reader output settings), split the CbCr plane
+  into planar U and V, and write the header `YUV4MPEG2 W<w> H<h> F<fps>:1 Ip A1:1 C420jpeg XCOLORRANGE=LIMITED`.
+  Always pass `--y4m-color-override bt709`, because gifski otherwise assumes BT.601 for sizes ≤ 720×480
+  (`src/bin/y4m_source.rs`). Keep a colour-patch round-trip test (mean ΔRGB ≤ 6).
 - Progress = frames written / total frames. Cancel = terminate the process and delete the partial file.
 - Defaults: 15 fps, 1× point size (half the Retina pixels), quality 90, loop forever. The editor
   lets the user change fps/size and offers a "Smaller file" toggle (`--quality 80 --lossy-quality 70`).
@@ -155,7 +162,7 @@ Kapt/
 │  ├─ KaptApp.swift            # @main, NSApplicationDelegateAdaptor, Settings scene
 │  ├─ MenuBar/                 # NSStatusItem controller (click = select; timer while recording)
 │  ├─ Selection/               # SelectionOverlayController, one NSPanel per NSScreen + SwiftUI view
-│  ├─ Editor/                  # EditorWindow: AVPlayerView (trimming) + options form
+│  ├─ Editor/                  # EditorWindow: AVPlayerLayer + custom Kap-style trim bar + options bar
 │  ├─ Export/                  # ExportWindow: progress, cancel, post-export actions, drag-out
 │  ├─ Onboarding/              # permission flow
 │  ├─ Settings/
@@ -218,6 +225,64 @@ A thin border is drawn around the recorded area on screen and excluded from the 
 - **Reveal in Finder**.
 - **Drag-out**: the export window shows a thumbnail that is an `NSItemProvider` file drag source.
 - After an export, the intermediate recording is kept until the editor window closes, then deleted.
+
+### 6.5 UI/UX: Kap parity, refined
+
+The owner's direction: **keep the UI and UX basically the same as Kap, keep it refined, and improve where we can.**
+The values below come from Kap's source (`renderer/components/**`, `renderer/containers/**`, `renderer/utils/inputs.js`).
+"Kap" rows are parity requirements. "Kapt+" rows are improvements. All sizes are in points.
+
+**Selection overlay**
+
+| | Behaviour |
+|---|---|
+| Kap | Before anything is drawn, the whole screen is dimmed `black @ 0.5` with a crosshair cursor. After drawing, only the area outside the selection stays dimmed. During recording the dim drops to `@ 0.1`. Dim changes animate 0.5 s ease-in-out |
+| Kap | Selection border: 1 px white outline plus a 1 px dashed black line on top, so it reads on any background |
+| Kap | Eight handles: 8 pt white circles with a 1 pt grey border, centred on the corners and edge midpoints. Cursors are ns/ew/nwse/nesw-resize; it is the move cursor inside the selection. Edge handles are hidden when the ratio is locked. All handles are hidden while recording |
+| Kap | While drawing or resizing, a W and H label (two lines, ~10 pt, 1 px white text shadow) follows the pointer at a 10 pt offset. It flips to the other side within 40 pt of the right edge and 35 pt of the bottom edge |
+| Kap | The minimum selection is 20 × 20. Holding **Shift** while resizing temporarily locks the ratio; **Option** resizes from the centre; **Esc** closes the overlay; a click-drag outside the selection starts a new one |
+| Kapt+ | Hover highlights the window under the pointer (a 2 pt system-accent border plus the app name and size); click selects that window. Kap only offered this through a menu |
+| Kapt+ | Arrow keys nudge the selection by 1 pt (Shift = 10 pt); Return starts recording |
+| Kapt+ | Edges snap within 6 pt to window edges and to the display's centre lines, with a subtle guide line. Hold ⌘ to disable snapping |
+
+**Action bar** (floating, under the selection)
+
+| | Behaviour |
+|---|---|
+| Kap | 464 × 64. By default it is horizontally centred at 80% of the screen height. It can be dragged anywhere on the display, and its position and the ratio-lock state are remembered. It fades out (0.2 s) while a selection is being drawn, moved, or resized |
+| Kap | **Main mode**, left to right: Crop icon (switches to advanced mode) · Applications menu (window list to snap to) · **Record button** · Fullscreen toggle · More (cog) menu |
+| Kap | **Advanced mode** (0.2 s cross-fade with main mode): aspect ratio pop-up (`16:9, 5:4, 5:3, 4:3, 3:2, 1:1`, plus `Custom n:m` showing the current simplified ratio) · ratio-lock link toggle · W field · swap button · H field. Fields clamp to 20…screen size; out-of-range input shakes the field and is corrected |
+| Kap | Record button: a 48 pt ring with a 2 pt border and a 24 pt red inner dot. Until a selection exists it is a hollow ring. When the mic is enabled, two ripple rings pulse (1.8 s, scale 1 → 1.3, fading out, the second offset by 0.9 s) while the input level is above the threshold |
+| Kap | Cog menu: About Kapt · Settings… · Microphone ▸ (None, then the devices) · Quit |
+| Kapt+ | The bar is an `NSVisualEffectView` (`.hudWindow` material) with a 12 pt corner radius and a soft shadow, instead of Kap's flat 4 pt box. Icons are SF Symbols with tooltips and VoiceOver labels; full keyboard focus is supported |
+| Kapt+ | The cog menu adds **System Audio**, **Show Pointer**, **Highlight Clicks**, and **Frame Rate ▸ 30/60** as checkable items, so recording options never need the Settings window |
+
+**Recording**
+
+| | Behaviour |
+|---|---|
+| Kap | The overlay stays up and dims to `@ 0.1`; the area being recorded is visible. Clicking the menu bar icon stops recording |
+| Kapt+ | The overlay ignores mouse events while recording. The status item shows a stop glyph plus `m:ss`; its menu has Pause/Resume and Cancel. Reduce Motion is respected for every animation |
+
+**Editor window**
+
+| | Behaviour |
+|---|---|
+| Kap | Dark window (`#222222` with window vibrancy), hidden title bar with traffic lights, the video filling the window at its aspect ratio. Minimum 360 × 392; the initial size fits the video |
+| Kap | Hovering the video reveals the bottom controls: play/pause on the left, then current time and duration, then the trim bar, then mute on the right |
+| Kap | Trim bar: a 4 pt track `white @ 0.2`, 4 pt radius. The selected range is filled with a gradient `#9300ff → #5272e2 → #05e6b5`. There are two white 5 × 16 trim handles with a 2 pt radius. Hovering shows a 132 × 88 thumbnail preview with a time label. Clicking inside the range seeks |
+| Kap | Options bar under the video (24 pt controls, `white @ 0.1` fills): left side **Size** (W × H fields, linked, plus a presets menu showing `W x H (N%)`) and **FPS** pop-up; right side **Format** pop-up, **Destination** pop-up, and an **Export** button |
+| Kapt+ | Formats: `GIF`, `MP4 (H.264)`, `MP4 (HEVC)`. Destinations: `Save to Disk` (default) and `Copy to Clipboard`. A live **estimated size** (`≈ 1.2 MB`, §5.4) sits next to Export. For GIF there is a **Smaller file** toggle |
+| Kapt+ | Keyboard: Space plays/pauses; I and O set the trim in and out points at the playhead; ⌘E exports; ← and → step one frame |
+
+**Export** (inside the editor window, as Kap does in its conversion view)
+
+| | Behaviour |
+|---|---|
+| Kap | During conversion, the editor switches to a preview with a progress bar and a title bar with Cancel. When it is done, the title bar offers **Copy** and **Show in Finder** |
+| Kapt+ | The finished-state thumbnail is draggable into any app. Failures show the cause and a **Retry** button. Kap's separate Exports history window is out of scope for the MVP |
+
+**Global look**: follow the system appearance (light and dark); use the system accent colour for focus and selection; SF Pro / SF Mono for numbers in fields; Kap blue `#007aff` only where Kap used it on brand surfaces (the app icon and onboarding).
 
 ## 7. Errors and permissions
 
