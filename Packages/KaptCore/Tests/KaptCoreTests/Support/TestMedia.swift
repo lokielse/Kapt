@@ -97,3 +97,46 @@ enum TestMedia {
         return try await writer.finish(at: .seconds(seconds))
     }
 }
+
+enum MediaProbe {
+    static func duration(_ url: URL) async throws -> Double {
+        try await AVURLAsset(url: url).load(.duration).seconds
+    }
+
+    static func videoTrack(_ url: URL) async throws -> AVAssetTrack {
+        try await AVURLAsset(url: url).loadTracks(withMediaType: .video)[0]
+    }
+
+    static func audioTrackCount(_ url: URL) async throws -> Int {
+        try await AVURLAsset(url: url).loadTracks(withMediaType: .audio).count
+    }
+
+    static func size(_ url: URL) async throws -> CGSize {
+        try await videoTrack(url).load(.naturalSize)
+    }
+
+    static func codec(_ url: URL) async throws -> FourCharCode {
+        let formats = try await videoTrack(url).load(.formatDescriptions)
+        return CMFormatDescriptionGetMediaSubType(formats[0])
+    }
+
+    static func videoSampleCount(_ url: URL) async throws -> Int {
+        let asset = AVURLAsset(url: url)
+        let reader = try AVAssetReader(asset: asset)
+        let track = try await asset.loadTracks(withMediaType: .video)[0]
+        let output = AVAssetReaderTrackOutput(track: track, outputSettings: nil)
+        reader.add(output)
+        reader.startReading()
+        var count = 0
+        while let buffer = output.copyNextSampleBuffer() {
+            if CMSampleBufferGetNumSamples(buffer) > 0 { count += 1 }
+        }
+        return count
+    }
+}
+
+extension FourCharCode {
+    init(_ string: String) {
+        self = string.utf8.reduce(0) { ($0 << 8) | FourCharCode($1) }
+    }
+}
