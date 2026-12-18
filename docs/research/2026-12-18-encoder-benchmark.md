@@ -88,3 +88,33 @@ A Swift spike (`AVAssetReader` → `AVAssetWriter`, H.264, `AVVideoQualityKey`, 
   content, B-frames at the same Quality cost 2.2× on motion, so Kapt sets `AVVideoAllowFrameReorderingKey: false`.
 - `AVVideoQualityKey` is honoured for H.264 and HEVC (output size scales monotonically: Quality 0.3 → 63 KB,
   0.9 → 415 KB on the static clip), despite the SDK header listing only JPEG/HEIC.
+
+## Acceptance on recording-like sources (Kapt exporter vs Kap)
+
+`scripts/bench/kapt.sh` runs `kapt-cli export --format mp4H264` (the shipping `VideoExporter`, Quality 0.70,
+no B-frames, 10 s GOP) against Kap's `ffmpeg -c:v libx264` defaults. The bar is: Kapt KB ≤ Kap KB **and** Kapt VMAF ≥ Kap VMAF − 1.5.
+
+| Clip | Kap KB / VMAF | Kapt KB / VMAF | Verdict |
+|---|---|---|---|
+| scroll_rec | 4341 / 97.00 | **1283 / 98.45** | PASS (3.4× smaller) |
+| static_rec | 155 / 96.34 | **145 / 95.41** | PASS (6% smaller, −0.93 VMAF) |
+
+No tuning was needed: the defaults in `EncodingSettings` stand.
+
+### Methodology pitfalls found along the way
+
+1. **Benchmark from 8-bit 4:2:0 BT.709 sources, not from the 10-bit 4:4:4 ProRes masters.** From the masters,
+   Kapt's static clip capped at VMAF ≈ 95.8 even at Quality 1.0 (luma PSNR 54 dB, above Kap's 52 dB). The reference
+   and Kap both used ffmpeg's 10→8-bit / 4:4:4→4:2:0 conversion; Kapt used AVFoundation's, whose rounding differs.
+   `make-clips.sh` now also writes `*_rec.mov`: HEVC, 8-bit 4:2:0, tagged BT.709. That is what Kapt itself records.
+2. **Colour tags matter.** A source tagged with the sRGB transfer function (`iec61966-2-1`) is correctly
+   converted by AVFoundation to the BT.709 output tag. That changes raw values (luma PSNR 34.8 dB, VMAF 89.6) while
+   looking identical in a colour-managed player. VMAF ignores tags, so it reports this as a loss. Consequence for the
+   product: `StreamConfigurationFactory` now captures directly in BT.709 (`colorSpaceName = itur_709`), so recordings
+   carry a single consistent tag end-to-end.
+
+### Still to do
+
+Three real recordings made with the dev harness: (a) a Retina code editor while typing, (b) a browser with gradients
+and scrolling, (c) a window playing video. They need Screen Recording permission granted to the app, which is the
+owner's action. Run `scripts/bench/kapt.sh <recordings>` and append the rows here.

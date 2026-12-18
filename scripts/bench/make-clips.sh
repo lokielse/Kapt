@@ -14,3 +14,11 @@ ffmpeg -hide_banner -loglevel error -y -loop 1 -framerate 30 -i tall.png -t 12 \
 ffmpeg -hide_banner -loglevel error -y -loop 1 -framerate 30 -i tall.png -f lavfi -i "color=white:s=12x18:r=30" -f lavfi -i "color=0x4aa3ff:s=2x16:r=30" -t 12 \
   -filter_complex "[0]crop=1440:900:0:3000[bg];[bg][1]overlay=x='300+600*abs(sin(t/3))':y='200+400*abs(cos(t/4))':shortest=1[a];[a][2]overlay=x='600+mod(floor(t*8),40)*8':y=450:enable='lt(mod(t,1),0.5)',format=yuv444p10le" \
   -c:v prores_ks -profile:v 4 static.mov
+# Recording-like sources for kapt.sh: 8-bit 4:2:0 HEVC tagged BT.709, i.e. what Kapt itself records.
+# Comparing from the 10-bit 4:4:4 masters (or untagged/sRGB-tagged sources) penalizes Kapt for
+# AVFoundation's (correct) conversions that ffmpeg's reference path doesn't make.
+for s in scroll static; do
+  ffmpeg -hide_banner -loglevel error -y -i $s.mov \
+    -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv,format=yuv420p" \
+    -c:v hevc_videotoolbox -q:v 90 -g 30 -tag:v hvc1 ${s}_rec.mov
+done

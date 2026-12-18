@@ -11,6 +11,8 @@ public enum StreamConfigurationFactory {
         c.minimumFrameInterval = CMTime(value: 1, timescale: CMTimeScale(options.fps))
         c.queueDepth = 8
         c.pixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
+        // Capture straight into BT.709 so the recording needs no transfer-function conversion later.
+        c.colorSpaceName = CGColorSpace.itur_709
         c.colorMatrix = CGDisplayStream.yCbCrMatrix_ITU_R_709_2
         c.showsCursor = options.showsCursor
         c.showMouseClicks = options.highlightsClicks

@@ -28,3 +28,11 @@ import Testing
     #expect(c.showsCursor)
     #expect(c.minimumFrameInterval == CMTime(value: 1, timescale: 30))
 }
+
+@Test func capturesInBT709() {
+    let c = StreamConfigurationFactory.make(
+        target: CaptureTarget(displayID: 1, sourceRect: CGRect(x: 0, y: 0, width: 100, height: 100), scale: 1),
+        options: RecordingOptions())
+    #expect(c.colorSpaceName == CGColorSpace.itur_709)
+    #expect(c.colorMatrix == CGDisplayStream.yCbCrMatrix_ITU_R_709_2)
+}

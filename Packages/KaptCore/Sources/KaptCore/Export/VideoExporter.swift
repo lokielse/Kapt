@@ -122,14 +122,14 @@ private final class VideoExportJob: @unchecked Sendable {
     /// Feeds `input` until `next` returns false.
     private func pump(_ input: AVAssetWriterInput, label: String, next: @escaping @Sendable () -> Bool) async {
         let queue = DispatchQueue(label: "dev.soo.kapt.export.\(label)")
+        let pumpState = PumpState(input)
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-            var finished = false
-            input.requestMediaDataWhenReady(on: queue) {
-                guard !finished else { return }
-                while input.isReadyForMoreMediaData {
+            pumpState.input.requestMediaDataWhenReady(on: queue) {
+                guard !pumpState.finished else { return }
+                while pumpState.input.isReadyForMoreMediaData {
                     if !next() {
-                        finished = true
-                        input.markAsFinished()
+                        pumpState.finished = true
+                        pumpState.input.markAsFinished()
                         continuation.resume()
                         return
                     }
@@ -177,4 +177,11 @@ private final class VideoExportJob: @unchecked Sendable {
         }
         return try? CMSampleBuffer(copying: sample, withNewTiming: timings)
     }
+}
+
+/// Per-input pump state; only touched on that input's serial pump queue.
+private final class PumpState: @unchecked Sendable {
+    let input: AVAssetWriterInput
+    var finished = false
+    init(_ input: AVAssetWriterInput) { self.input = input }
 }
