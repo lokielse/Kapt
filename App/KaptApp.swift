@@ -12,14 +12,12 @@ struct KaptApp: App {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private var statusItem: NSStatusItem?
+    private var controller: DevRecorderController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        item.button?.image = NSImage(systemSymbolName: "record.circle", accessibilityDescription: "Kapt")
-        let menu = NSMenu()
-        menu.addItem(NSMenuItem(title: "Quit Kapt", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
-        item.menu = menu
-        statusItem = item
+        let controller = DevRecorderController(statusItem: item)
+        self.controller = controller
+        controller.runAutomaticRecordingIfRequested()
     }
 }
