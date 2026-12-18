@@ -29,4 +29,9 @@ public struct PauseClock: Sendable {
         if lastResume.isValid, time < lastResume { return nil }
         return time - totalPaused
     }
+
+    /// The adjusted time at which a recording stopped at `time`. Stopping while paused ends at the pause.
+    public func adjustedStopTime(_ time: CMTime) -> CMTime {
+        (isPaused ? pausedAt : time) - totalPaused
+    }
 }
