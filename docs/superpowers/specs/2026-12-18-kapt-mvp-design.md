@@ -143,10 +143,13 @@ Evidence: `docs/research/2026-12-18-encoder-benchmark.md`.
 - Progress = frames written / total frames. Cancel = terminate the process and delete the partial file.
 - Defaults: 15 fps, 1× point size (half the Retina pixels), quality 90, loop forever. The editor
   lets the user change fps/size and offers a "Smaller file" toggle (`--quality 80 --lossy-quality 70`).
-- gifski is built from a pinned release tag for arm64 by `scripts/build-gifski.sh` (cargo).
-  The binary goes in `Kapt.app/Contents/Helpers/gifski`, signed with the hardened runtime.
-  The binary is **not committed**; the script runs locally and in CI. Its LICENSE is shipped in
-  `Contents/Resources/Licenses/` and shown in About → Acknowledgements.
+- gifski (an unmodified crates.io release with default features, so **no** embedded ffmpeg) is built for arm64
+  **only by a CI workflow** (`.github/workflows/gifski.yml`). The workflow publishes it as a `gifski-<version>`
+  prerelease asset on this repo. `scripts/fetch-gifski.sh` downloads it and checks it against the SHA-256 in
+  `scripts/gifski.lock`, so dev machines need no Rust toolchain. (The official prebuilt binary was rejected:
+  it statically embeds ffmpeg and is 20 MB for arm64.)
+  The binary goes in `Kapt.app/Contents/Helpers/gifski`, signed with the hardened runtime, and is **not committed**.
+  Its LICENSE is shipped in `Contents/Resources/Licenses/` and shown in About → Acknowledgements.
 
 ### 5.4 Size estimate in the editor
 
@@ -175,7 +178,7 @@ Kapt/
 │  │  └─ Session/              # RecordingSession state machine
 │  └─ Tests/KaptCoreTests/
 ├─ scripts/
-│  ├─ build-gifski.sh
+│  ├─ fetch-gifski.sh          # + gifski.lock; the binary is built by CI
 │  └─ bench/                   # encoder benchmark (dev-only; ffmpeg not shipped)
 └─ docs/
 ```
@@ -313,7 +316,7 @@ The values below come from Kap's source (`renderer/components/**`, `renderer/con
 2. **Capture**: Geometry, Recorder (video only, then audio, then pause), state machine;
    a full-screen recording works end-to-end into a `.mov`.
 3. **Selection overlay**: drag/resize/window snap/controls bar.
-4. **Export**: VideoExporter + benchmark acceptance on real recordings; gifski build script + GIFExporter.
+4. **Export**: VideoExporter + benchmark acceptance on real recordings; CI-built gifski + GIFExporter.
 5. **Editor + export window**: trim, options, size estimate, post-export actions.
 6. **Polish**: onboarding, settings, global shortcut, launch at login.
 7. **Release** (after MVP): Developer ID signing, notarization, Sparkle, Homebrew cask, GitHub Actions release.
