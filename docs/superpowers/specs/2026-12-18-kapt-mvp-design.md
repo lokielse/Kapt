@@ -66,6 +66,7 @@ Windows or Linux; Mac App Store; Intel Macs.
 | License | **MIT** for Kapt | Same as Kap |
 | WebM/AV1 | Not in MVP | Weak demand: WebM #86/#90 have 2–3 👍; the AV1 issues have 0 👍 and complain about speed (#1000, #984). macOS can't encode AV1 |
 | GIF | Yes, via a bundled **gifski** CLI (AGPL-3.0) run as a subprocess | Smaller than Kap's pipeline at equal quality (see research). Shipped as a separate executable with its license and source link, not linked, so Kapt stays MIT. Its author also offers alternative licensing |
+| Bundle ID | **`dev.soo.kapt`** (log subsystem the same) | Owner's domain soo.dev. All lowercase: bundle IDs match case-insensitively in most places, but `defaults`, `tccutil reset ScreenCapture <id>`, and log filters are typed by hand, so one canonical spelling avoids mismatches |
 | No ffmpeg in the app | — | Native encoders reach the size goal (see §5) |
 
 ## 4. Approaches considered
@@ -259,7 +260,7 @@ A thin border is drawn around the recorded area on screen and excluded from the 
 - System audio included in MVP (the 38 👍 request is cheap with SCK).
 - Video exports default to the full recorded (Retina) resolution, for sharpness. GIF defaults to 1×
   at 15 fps, because GIF size grows with pixels × fps.
-- Bundle identifier `com.lokielse.Kapt`; repo layout as in §6.
+- Repo layout as in §6.
 
 ## 11. Left to the builder
 
