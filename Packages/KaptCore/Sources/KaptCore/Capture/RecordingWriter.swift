@@ -45,6 +45,7 @@ public final class RecordingWriter: @unchecked Sendable {
     private var startTime: CMTime?
     private var lastPixelBuffer: CVPixelBuffer?
     private var lastVideoTime: CMTime = .negativeInfinity
+    private var lastAudioEnd: CMTime = .zero
 
     public var hasStarted: Bool { startTime != nil }
 
@@ -108,7 +109,15 @@ public final class RecordingWriter: @unchecked Sendable {
         guard adjusted >= start,
               let retimed = Self.retime(sampleBuffer, by: offset),
               waitUntilReady(input) else { return }
-        input.append(retimed)
+        if input.append(retimed) {
+            lastAudioEnd = max(lastAudioEnd, retimed.presentationTimeStamp + retimed.duration)
+        }
+    }
+
+    /// Abandons the recording and deletes the file.
+    public func cancel() {
+        if writer.status == .writing { writer.cancelWriting() }
+        try? FileManager.default.removeItem(at: url)
     }
 
     public func pause(at time: CMTime) { clock.pause(at: time) }
@@ -116,7 +125,8 @@ public final class RecordingWriter: @unchecked Sendable {
 
     /// Finalizes the file.
     /// - Parameter end: the host time recording stopped. The last frame is held until then, so a static
-    ///   screen keeps its full duration. `nil` (abrupt stop) ends one frame after the last frame.
+    ///   screen keeps its full duration. `nil` (abrupt stop) ends at the later of one frame after the last
+    ///   frame and the end of the last audio buffer, so narration over a static screen is kept.
     public func finish(at end: CMTime?) async throws -> URL {
         guard let start = startTime, let lastPixelBuffer else {
             writer.cancelWriting()
@@ -124,7 +134,10 @@ public final class RecordingWriter: @unchecked Sendable {
             throw RecordingError.noFrames
         }
         let frameDuration = CMTime(value: 1, timescale: CMTimeScale(fps))
-        var endTime = lastVideoTime + frameDuration
+        var endTime = max(lastVideoTime + frameDuration, lastAudioEnd)
+        if end == nil, endTime > lastVideoTime + frameDuration, waitUntilReady(videoInput, force: true) {
+            adaptor.append(lastPixelBuffer, withPresentationTime: endTime)
+        }
         if let end {
             let requested = clock.adjustedStopTime(end) - start
             if requested > lastVideoTime {

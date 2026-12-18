@@ -46,6 +46,7 @@ private final class GIFExportJob: @unchecked Sendable {
     private let output: AVAssetReaderTrackOutput
     private let scaler: PixelScaler?
     private let cancelled = Atomic<Bool>(false)
+    private let process = Mutex<Process?>(nil)
 
     init(gifskiURL: URL, source: URL, options: ExportOptions, destination: URL, progress: @escaping ExportProgress) async throws {
         let asset = AVURLAsset(url: source)
@@ -65,7 +66,11 @@ private final class GIFExportJob: @unchecked Sendable {
         self.progress = progress
     }
 
-    func cancel() { cancelled.store(true, ordering: .relaxed) }
+    /// Also terminates gifski, so cancelling during its final encode takes effect immediately.
+    func cancel() {
+        cancelled.store(true, ordering: .relaxed)
+        process.withLock { if let p = $0, p.isRunning { p.terminate() } }
+    }
     private var isCancelled: Bool { cancelled.load(ordering: .relaxed) }
 
     /// Synchronous; runs on a background queue.
@@ -86,6 +91,8 @@ private final class GIFExportJob: @unchecked Sendable {
             errorOutput.withLock { $0.append(chunk) }
         }
         try process.run()
+        self.process.withLock { $0 = process }
+        if isCancelled { process.terminate() } // cancelled before the process existed
 
         func fail(_ error: Error) -> Error {
             if process.isRunning { process.terminate() }

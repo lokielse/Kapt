@@ -152,3 +152,26 @@ func gifCancelKillsProcessAndDeletesFile() async throws {
     try await service.export(source: source, options: options, to: mp4) { _ in }
     #expect(FileManager.default.fileExists(atPath: mp4.path))
 }
+
+@Test func gifCancelDuringFinalEncodeTerminatesProcess() async throws {
+    // A fake gifski that consumes all input, then keeps "encoding" for 6 s.
+    let fake = tmp("slow-gifski")
+    try Data("#!/bin/sh\ncat >/dev/null\nsleep 6\n".utf8).write(to: fake)
+    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: fake.path)
+    let source = try await TestMedia.makeRecording(at: tmp("s.mov"), size: sourceSize, fps: 30, seconds: 1, audio: [])
+    let out = tmp("slow.gif")
+    let fed = Mutex(false)
+    let task = Task {
+        try await GIFExporter(gifskiURL: fake).export(source: source, options: gifOptions(seconds: 1), to: out) { p in
+            if p >= 0.999 { fed.withLock { $0 = true } }
+        }
+    }
+    while !fed.withLock({ $0 }) { try await Task.sleep(for: .milliseconds(5)) }
+    try await Task.sleep(for: .milliseconds(100))
+    let clock = ContinuousClock()
+    let start = clock.now
+    task.cancel()
+    await #expect(throws: CancellationError.self) { try await task.value }
+    #expect(clock.now - start < .seconds(2))
+    #expect(!FileManager.default.fileExists(atPath: out.path))
+}

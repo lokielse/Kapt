@@ -73,3 +73,22 @@ private func videoFrame(_ i: Int) -> CMSampleBuffer {
     #expect(try await asset.load(.isPlayable))
     #expect(abs(try await duration(url) - 10 * frame) <= frame + 0.001)
 }
+
+@Test func abruptStopKeepsAudioOnStaticScreen() async throws {
+    let w = try RecordingWriter(url: tmp("as.mov"), size: small, fps: 30, audioSources: [.microphone], realTime: false)
+    w.appendVideo(TestMedia.videoSampleBuffer(pts: .zero, size: small, rgb: (10, 10, 10)))
+    for i in 0..<(3 * 48_000 / 1_600) {
+        w.appendAudio(TestMedia.audioSampleBuffer(pts: CMTime(value: CMTimeValue(i * 1_600), timescale: 48_000), frames: 1_600),
+                      from: .microphone)
+    }
+    let url = try await w.finish(at: nil)
+    #expect(abs(try await duration(url) - 3.0) <= frame + 0.001)
+}
+
+@Test func cancelRemovesFile() async throws {
+    let url = tmp("c.mov")
+    let w = try RecordingWriter(url: url, size: small, fps: 30, audioSources: [], realTime: false)
+    for i in 0..<10 { w.appendVideo(videoFrame(i)) }
+    w.cancel()
+    #expect(!FileManager.default.fileExists(atPath: url.path))
+}

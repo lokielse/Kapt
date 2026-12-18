@@ -1,6 +1,14 @@
 import CoreMedia
 import Foundation
 import ScreenCaptureKit
+import Synchronization
+
+/// Marks a start attempt that timed out, so its late side effects are undone.
+private final class StartAttempt: Sendable {
+    private let abandoned = Atomic<Bool>(false)
+    func abandon() { abandoned.store(true, ordering: .relaxed) }
+    var isAbandoned: Bool { abandoned.load(ordering: .relaxed) }
+}
 
 /// SCStream is thread-safe for start/stop but not marked Sendable.
 private struct StreamBox: @unchecked Sendable { let stream: SCStream }
@@ -22,6 +30,26 @@ public final class ScreenRecorder: NSObject, @unchecked Sendable {
         guard ScreenCapturePermission.isGranted else { throw RecordingError.permissionDenied }
         try FileManager.default.createDirectory(at: outputURL.deletingLastPathComponent(), withIntermediateDirectories: true)
 
+        // The whole start (shareable content, stream setup, first frame) must finish within 2 s (spec §5.1).
+        // On timeout the attempt is abandoned rather than awaited, because SCK calls can hang (Kap #921).
+        let attempt = StartAttempt()
+        do {
+            try await withTimeout(seconds: 2, error: RecordingError.startTimedOut) {
+                try await self.startCapture(target: target, options: options, outputURL: outputURL, attempt: attempt)
+            }
+        } catch {
+            attempt.abandon()
+            if let (box, writer) = await take() {
+                writer.cancel()
+                Task { try? await box.stream.stopCapture() } // may itself hang; don't wait for it
+            }
+            try? FileManager.default.removeItem(at: outputURL)
+            throw (error as? RecordingError) ?? RecordingError.streamStopped(error.localizedDescription)
+        }
+    }
+
+    private func startCapture(target: CaptureTarget, options: RecordingOptions, outputURL: URL,
+                              attempt: StartAttempt) async throws {
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
         guard let display = content.displays.first(where: { $0.displayID == target.displayID }) else {
             throw RecordingError.displayNotFound
@@ -36,21 +64,25 @@ public final class ScreenRecorder: NSObject, @unchecked Sendable {
         try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: queue)
         if options.capturesSystemAudio { try stream.addStreamOutput(self, type: .audio, sampleHandlerQueue: queue) }
         if options.microphoneDeviceID != nil { try stream.addStreamOutput(self, type: .microphone, sampleHandlerQueue: queue) }
-        let box = StreamBox(stream: stream)
-        await onQueue { self.stream = box.stream; self.writer = writer }
 
-        do {
-            try await withTimeout(seconds: 2, error: RecordingError.startTimedOut) {
-                try await box.stream.startCapture()
-                await self.waitForFirstFrame()
-                try Task.checkCancellation()
-            }
-        } catch {
-            try? await box.stream.stopCapture()
-            await onQueue { self.stream = nil; self.writer = nil }
-            try? FileManager.default.removeItem(at: outputURL)
-            throw (error as? RecordingError) ?? RecordingError.streamStopped(error.localizedDescription)
+        let box = StreamBox(stream: stream)
+        let installed = await onQueue { () -> Bool in
+            guard !attempt.isAbandoned else { return false }
+            self.stream = box.stream
+            self.writer = writer
+            return true
         }
+        guard installed else {
+            writer.cancel()
+            throw CancellationError()
+        }
+        try await box.stream.startCapture()
+        if attempt.isAbandoned { // timed out while startCapture was pending: undo the late start
+            try? await box.stream.stopCapture()
+            throw CancellationError()
+        }
+        await waitForFirstFrame()
+        try Task.checkCancellation()
     }
 
     public func pause() {
@@ -141,9 +173,10 @@ extension ScreenRecorder: SCStreamOutput {
 extension ScreenRecorder: SCStreamDelegate {
     public func stream(_ stream: SCStream, didStopWithError error: any Error) {
         let message = error.localizedDescription
+        let end = Self.hostNow() // keep everything recorded up to now, even if the screen was static
         Task {
             guard let (_, writer) = await take() else { return }
-            let url = try? await writer.finish(at: nil)
+            let url = try? await writer.finish(at: end)
             onError?(.streamStopped(message), url)
         }
     }

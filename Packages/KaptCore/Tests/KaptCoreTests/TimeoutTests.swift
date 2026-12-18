@@ -20,3 +20,15 @@ import Testing
         }
     }
 }
+
+@Test func timeoutReturnsEvenIfOperationIgnoresCancellation() async {
+    let clock = ContinuousClock()
+    let start = clock.now
+    await #expect(throws: RecordingError.startTimedOut) {
+        try await withTimeout(seconds: 0.1, error: RecordingError.startTimedOut) { () async -> Int in
+            // Like an Objective-C completion handler that never calls back: ignores cancellation.
+            await withCheckedContinuation { (_: CheckedContinuation<Int, Never>) in }
+        }
+    }
+    #expect(clock.now - start < .seconds(1))
+}
