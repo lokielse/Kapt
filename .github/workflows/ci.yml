@@ -1,0 +1,18 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  build-and-test:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: brew install xcodegen gifski
+      - name: Test KaptCore
+        run: make test
+      - name: Generate project
+        run: make project
+      - name: Build app
+        run: xcodebuild -project Kapt.xcodeproj -scheme Kapt -configuration Debug -derivedDataPath build build CODE_SIGNING_ALLOWED=NO

@@ -14,3 +14,4 @@ docs/superpowers/plans/
 
 # Local agent scratch
 .superpowers/
+Config/Local.xcconfig

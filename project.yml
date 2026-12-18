@@ -1,0 +1,53 @@
+name: Kapt
+options:
+  bundleIdPrefix: dev.soo
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+packages:
+  KaptCore:
+    path: Packages/KaptCore
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+targets:
+  Kapt:
+    type: application
+    platform: macOS
+    sources:
+      - path: App
+        excludes:
+          - "Resources/Helpers/**"
+          - "Resources/Licenses/**"
+      - path: App/Resources/Licenses
+        type: folder
+        buildPhase: resources
+      - path: App/Resources/Helpers
+        optional: true
+        buildPhase:
+          copyFiles:
+            destination: wrapper
+            subpath: Contents/Helpers
+        attributes: [CodeSignOnCopy]
+    dependencies:
+      - package: KaptCore
+        product: KaptCore
+    settings:
+      base:
+        PRODUCT_NAME: Kapt
+        PRODUCT_BUNDLE_IDENTIFIER: dev.soo.kapt
+        ARCHS: arm64
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        INFOPLIST_FILE: App/Resources/Info.plist
+        CODE_SIGN_ENTITLEMENTS: App/Resources/Kapt.entitlements
+        ENABLE_HARDENED_RUNTIME: YES
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: NO
+schemes:
+  Kapt:
+    build:
+      targets:
+        Kapt: all
+    run:
+      config: Debug
