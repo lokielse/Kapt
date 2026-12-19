@@ -107,12 +107,11 @@ final class OverlayView: NSView {
             && !isDragging && !model.isInteracting && model.selectedAppName == nil && model.isActive
             && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         drawnRect = model.rect
+        // Explicit animations: implicit layer actions don't fire reliably for these updates.
+        let animatedLayers = [dimLayer, whiteBorder, dashBorder]
+        let fromPaths = animatedLayers.map { $0.presentation()?.path ?? $0.path }
         CATransaction.begin()
-        CATransaction.setDisableActions(!animate)
-        if animate {
-            CATransaction.setAnimationDuration(0.2)
-            CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeOut))
-        }
+        CATransaction.setDisableActions(true)
         let full = CGPath(rect: bounds, transform: nil)
         let dim = CGMutablePath()
         dim.addPath(full)
@@ -141,6 +140,16 @@ final class OverlayView: NSView {
             }
             layer.isHidden = !handle.isCorner && model.ratioLocked
             layer.position = Self.point(of: handle, in: rect)
+        }
+        if animate {
+            for (layer, from) in zip(animatedLayers, fromPaths) where from != nil && layer.path != nil {
+                let animation = CABasicAnimation(keyPath: "path")
+                animation.fromValue = from
+                animation.toValue = layer.path
+                animation.duration = 0.2
+                animation.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                layer.add(animation, forKey: "selection")
+            }
         }
         CATransaction.commit()
         window?.invalidateCursorRects(for: self)

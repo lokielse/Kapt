@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// What the action bar's controls do; provided by `ActionBarController`.
@@ -131,10 +132,27 @@ struct FullscreenGlyph: View {
 
     var body: some View {
         // Kap draws an 18-unit glyph in a 24 pt box; 26 pt matches the optical size of the 18 pt SF Symbols.
-        Group {
-            if exit { FullscreenShape(exit: true) } else { FullscreenShape(exit: false) }
+        // A template image, not a Shape: the glass bar renders template images and SF Symbols with the
+        // same vibrant label colour, while plain shapes come out lighter.
+        Image(nsImage: exit ? Self.exitImage : Self.enterImage)
+            .renderingMode(.template)
+            .frame(width: 26, height: 26)
+    }
+
+    private static let enterImage = image(exit: false)
+    private static let exitImage = image(exit: true)
+
+    private static func image(exit: Bool) -> NSImage {
+        let size = CGSize(width: 26, height: 26)
+        let image = NSImage(size: size, flipped: true) { rect in
+            guard let context = NSGraphicsContext.current?.cgContext else { return false }
+            context.addPath(FullscreenShape(exit: exit).path(in: rect).cgPath)
+            context.setFillColor(NSColor.black.cgColor)
+            context.fillPath()
+            return true
         }
-        .frame(width: 26, height: 26)
+        image.isTemplate = true
+        return image
     }
 }
 
