@@ -1,8 +1,9 @@
 import KaptCore
 import SwiftUI
 
-/// Kap's conversion view (`components/editor/conversion/**`): a 370 pt column with a title row, a preview
-/// with progress, and the file details. The finished preview can be dragged into any app.
+/// Kap's conversion view (`components/editor/conversion/**`): a column with a title row, a preview with
+/// progress, and the file details. The finished preview can be dragged into any app. Kap fixes the column
+/// at 370 pt, which leaves wide margins in a 900 pt window; Kapt sizes it to the window instead.
 struct ConversionView: View {
     @Bindable var document: EditorDocument
     let job: ExportJob
@@ -10,15 +11,29 @@ struct ConversionView: View {
     @State private var preview: NSImage?
     @State private var confirmingCancel = false
 
+    private static let margin: CGFloat = 40
+    private static let titleBar: CGFloat = 28
+    /// Title row, details and the spacing between them.
+    private static let chrome: CGFloat = 28 + 40 + 2 * 16
+
+    private var aspect: CGFloat {
+        CGFloat(max(1, job.options.size.width)) / CGFloat(max(1, job.options.size.height))
+    }
+
     var body: some View {
-        VStack(spacing: 16) {
-            titleRow
-            previewArea
-            details
+        GeometryReader { geometry in
+            let available = CGSize(width: geometry.size.width - 2 * Self.margin,
+                                   height: geometry.size.height - Self.titleBar - 2 * Self.margin - Self.chrome)
+            let width = max(320, min(available.width, available.height * aspect))
+            VStack(spacing: 16) {
+                titleRow
+                previewArea(width: width)
+                details
+            }
+            .frame(width: width)
+            .padding(.top, Self.titleBar) // centred in the area below the title bar (traffic lights)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(width: 370)
-        .padding(.top, 28) // clear the title bar (traffic lights) so the column is centred in the visible area
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(white: 0x22 / 255))
         .task { preview = await thumbnails.previewImage(at: job.options.timeRange.start.seconds) }
         .onExitCommand { if job.isRunning { confirmingCancel = true } }
@@ -57,9 +72,8 @@ struct ConversionView: View {
         .controlSize(.regular)
     }
 
-    private var previewArea: some View {
-        let aspect = CGFloat(max(1, job.options.size.width)) / CGFloat(max(1, job.options.size.height))
-        return ZStack {
+    private func previewArea(width: CGFloat) -> some View {
+        ZStack {
             Group {
                 if let preview {
                     Image(nsImage: preview).resizable().aspectRatio(contentMode: .fit)
@@ -78,7 +92,7 @@ struct ConversionView: View {
                 Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 32)).foregroundStyle(.yellow)
             }
         }
-        .frame(width: 370, height: min(370 / aspect, 300))
+        .frame(width: width, height: width / aspect)
         .clipShape(RoundedRectangle(cornerRadius: 6))
         .onDrag {
             guard let url = job.resultURL else { return NSItemProvider() }
