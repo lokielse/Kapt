@@ -21,7 +21,10 @@ struct EditorView: View {
         .background(Color(white: 0x22 / 255))
     }
 
+    /// Starts a conversion (wired by the conversion feature).
+    var convert: () -> Void = {}
+
     @ViewBuilder private var optionsBar: some View {
-        Color.clear.frame(height: EditorWindow.optionsBarHeight)
+        OptionsBar(document: document, options: $document.options, userEditedSize: $document.userEditedSize, convert: convert)
     }
 }

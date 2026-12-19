@@ -26,6 +26,9 @@ final class EditorDocument {
     var trimEnd: CMTime = .zero { didSet { updateBoundary() } }
     var isMuted = false { didSet { player.isMuted = isMuted } }
     var mode: Mode = .editing
+    var options = EditorOptions(size: PixelSize(width: 2, height: 2), fps: 30, format: .mp4H264, destination: .saveToDisk)
+    /// Once the user edits size or fps, switching formats no longer resets them.
+    var userEditedSize = false
 
     @ObservationIgnored private var timeObserver: Any?
     @ObservationIgnored private var boundaryObserver: Any?
@@ -58,6 +61,7 @@ final class EditorDocument {
                 self?.isPlaying = self?.player.rate != 0
             }
         }
+        options = initialOptions()
         isLoaded = true
     }
 
