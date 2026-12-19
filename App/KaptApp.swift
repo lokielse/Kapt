@@ -9,6 +9,10 @@ struct KaptApp: App {
         // Kapt is a menu bar app; its windows are AppKit-managed (see AppDelegate).
         Settings { EmptyView() }
             .commands {
+                CommandGroup(replacing: .appSettings) {
+                    Button("Settings…") { SettingsController.shared.show() }
+                        .keyboardShortcut(",")
+                }
                 CommandGroup(replacing: .saveItem) {
                     Button("Save Original…") { EditorController.shared.saveOriginalForKeyWindow() }
                         .keyboardShortcut("s")

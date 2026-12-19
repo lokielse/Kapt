@@ -7,6 +7,9 @@ options:
 packages:
   KaptCore:
     path: Packages/KaptCore
+  KeyboardShortcuts:
+    url: https://github.com/sindresorhus/KeyboardShortcuts
+    from: "3.1.0"
 configFiles:
   Debug: Config/Base.xcconfig
   Release: Config/Base.xcconfig
@@ -32,6 +35,7 @@ targets:
     dependencies:
       - package: KaptCore
         product: KaptCore
+      - package: KeyboardShortcuts
     settings:
       base:
         PRODUCT_NAME: Kapt

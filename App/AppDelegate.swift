@@ -34,6 +34,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItemController = StatusItemController(coordinator: coordinator)
         ExportQueue.shared.onJobFinished = { ExportHistoryController.shared.record($0) }
         AppActions.showExportHistory = { ExportHistoryController.shared.show() }
+        AppActions.openSettings = { SettingsController.shared.show() }
+        Shortcuts.install(coordinator: coordinator)
         coordinator.runAutomaticRecordingIfRequested()
     }
 }
