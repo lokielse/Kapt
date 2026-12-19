@@ -107,7 +107,8 @@ final class OverlayView: NSView {
         dimLayer.path = dim
         dimLayer.fillColor = NSColor.black.withAlphaComponent(dimAlpha).cgColor
 
-        if let rect = model.rect {
+        // A fullscreen selection's border would sit outside the display, so Kap shows none.
+        if let rect = model.rect, !model.isFullscreen, rect != bounds {
             let outline = CGPath(rect: rect.insetBy(dx: -0.5, dy: -0.5), transform: nil)
             whiteBorder.path = outline
             dashBorder.path = outline
@@ -286,6 +287,10 @@ final class OverlayView: NSView {
     }
 
     override func keyDown(with event: NSEvent) {
+        if model.phase == .starting, event.keyCode == 53 { // Esc cancels the start delay
+            onCancel?()
+            return
+        }
         guard model.phase == .editing else { return }
         let step: CGFloat = event.modifierFlags.contains(.shift) ? 10 : 1
         switch event.keyCode {

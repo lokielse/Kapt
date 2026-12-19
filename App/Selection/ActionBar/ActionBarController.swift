@@ -64,7 +64,10 @@ final class ActionBarController {
             showMore: { Menus.cog().popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil) },
             dragChanged: { [weak self] in self?.dragChanged() },
             dragEnded: { [weak self] in self?.dragEnded() },
-            cancel: { [weak self] in self?.coordinator.cancelSelection() }
+            cancel: { [weak self] in
+                guard let coordinator = self?.coordinator else { return }
+                if coordinator.state == .starting { coordinator.cancelStart() } else { coordinator.cancelSelection() }
+            }
         )
     }
 

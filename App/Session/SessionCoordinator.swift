@@ -78,7 +78,13 @@ final class SessionCoordinator {
 
     // MARK: Recording
 
-    func startRecording(target: CaptureTarget) {
+    /// Kap takes about 3 s to start recording: the overlay stays dimmed, then lightens and the menu bar icon
+    /// changes when recording begins. Users rely on that pause to get ready, so Kapt waits the same before
+    /// starting (not recorded; Esc cancels it).
+    static let startDelay: Duration = .seconds(3)
+    @ObservationIgnored private var startTask: Task<Void, Never>?
+
+    func startRecording(target: CaptureTarget, delay: Duration = SessionCoordinator.startDelay) {
         guard state == .selecting else { return }
         send(.confirmSelection)
         captureScale = target.scale
@@ -89,7 +95,12 @@ final class SessionCoordinator {
                                        microphoneDeviceID: Defaults.recordAudio ? AudioDevices.selectedInputID() : nil)
         let url = Paths.newRecordingURL()
         let started = Date()
-        Task {
+        startTask = Task {
+            do {
+                try await Task.sleep(for: delay)
+            } catch {
+                return // cancelled by cancelStart()
+            }
             do {
                 try await recorder.start(target: target, options: options, outputURL: url)
                 log.info("Recording started in \(Date().timeIntervalSince(started), format: .fixed(precision: 2)) s")
@@ -105,6 +116,15 @@ final class SessionCoordinator {
                 Alerts.show("Kapt couldn’t start recording.", info: error.localizedDescription)
             }
         }
+    }
+
+    /// Esc during the start delay: back to the overlay with the selection intact.
+    func cancelStart() {
+        guard state == .starting, let startTask, !startTask.isCancelled else { return }
+        startTask.cancel()
+        self.startTask = nil
+        state = .selecting
+        overlay?.exitRecordingStart()
     }
 
     func pause() {
@@ -170,7 +190,7 @@ final class SessionCoordinator {
               let displayID = screen.displayID else { return }
         send(.beginSelection)
         startRecording(target: CaptureTarget(displayID: displayID, sourceRect: CGRect(origin: .zero, size: screen.frame.size),
-                                             scale: screen.backingScaleFactor))
+                                             scale: screen.backingScaleFactor), delay: .zero)
         Task {
             try? await Task.sleep(for: .seconds(seconds + 1))
             stop()

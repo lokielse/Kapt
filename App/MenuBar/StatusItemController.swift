@@ -70,14 +70,14 @@ final class StatusItemController: NSObject, NSWindowDelegate {
         iconTimer?.invalidate()
         iconTimer = nil
         switch coordinator.state {
-        case .recording, .starting, .finishing:
+        case .recording, .finishing:
             refreshRecordingIcon()
             iconTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
                 MainActor.assumeIsolated { self?.refreshRecordingIcon() }
             }
         case .paused:
             statusItem.button?.image = MenuBarIcons.paused()
-        case .idle, .selecting, .failed:
+        case .idle, .selecting, .failed, .starting: // like Kap, the icon changes only once recording has begun
             statusItem.button?.image = MenuBarIcons.idle()
         }
     }

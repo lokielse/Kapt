@@ -85,6 +85,8 @@ final class OverlayController: NSObject, OverlayPresenting, NSWindowDelegate {
     func recordSelection() {
         guard let model = activeModel, model.phase == .editing, let target = model.captureTarget() else { return }
         model.phase = .starting
+        // Kap `disableCroppers`: the mouse passes through from the moment Record is pressed.
+        for display in displays { display.panel.ignoresMouseEvents = true }
         coordinator.startRecording(target: target)
     }
 
@@ -103,6 +105,7 @@ final class OverlayController: NSObject, OverlayPresenting, NSWindowDelegate {
 
     func exitRecordingStart() {
         activeModel?.phase = .editing
+        for display in displays { display.panel.ignoresMouseEvents = false }
     }
 
     // MARK: Focus (Kap: only the focused display holds a selection)
@@ -155,7 +158,10 @@ final class OverlayController: NSObject, OverlayPresenting, NSWindowDelegate {
                                        scale: screen.backingScaleFactor)
             let panel = OverlayPanel(screen: screen)
             let view = OverlayView(model: model)
-            view.onCancel = { [weak self] in self?.coordinator.cancelSelection() }
+            view.onCancel = { [weak self] in
+                guard let self else { return }
+                if self.coordinator.state == .starting { self.coordinator.cancelStart() } else { self.coordinator.cancelSelection() }
+            }
             view.onRecord = { [weak self] in self?.recordSelection() }
             panel.contentView = view
             panel.delegate = self
