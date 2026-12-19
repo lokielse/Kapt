@@ -6,18 +6,7 @@ struct KaptApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
+        // Kapt is a menu bar app; its windows are AppKit-managed (see AppDelegate).
         Settings { EmptyView() }
-    }
-}
-
-@MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
-    private var controller: DevRecorderController?
-
-    func applicationDidFinishLaunching(_ notification: Notification) {
-        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        let controller = DevRecorderController(statusItem: item)
-        self.controller = controller
-        controller.runAutomaticRecordingIfRequested()
     }
 }
