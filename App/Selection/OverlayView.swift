@@ -97,9 +97,22 @@ final class OverlayView: NSView {
         render()
     }
 
+    /// The rect last drawn, to decide whether a change animates.
+    private var drawnRect: CGRect?
+
     func render() {
+        // Kap animates the selection (0.2 s ease-out) when it changes programmatically: fullscreen, ratio,
+        // swap, typed sizes. Never while dragging, and not when snapping to an app window (`no-transition`).
+        let animate = drawnRect != nil && model.rect != nil && drawnRect != model.rect
+            && !isDragging && !model.isInteracting && model.selectedAppName == nil && model.isActive
+            && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        drawnRect = model.rect
         CATransaction.begin()
-        CATransaction.setDisableActions(true)
+        CATransaction.setDisableActions(!animate)
+        if animate {
+            CATransaction.setAnimationDuration(0.2)
+            CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeOut))
+        }
         let full = CGPath(rect: bounds, transform: nil)
         let dim = CGMutablePath()
         dim.addPath(full)
@@ -107,8 +120,9 @@ final class OverlayView: NSView {
         dimLayer.path = dim
         dimLayer.fillColor = NSColor.black.withAlphaComponent(dimAlpha).cgColor
 
-        // A fullscreen selection's border would sit outside the display, so Kap shows none.
-        if let rect = model.rect, !model.isFullscreen, rect != bounds {
+        // A fullscreen selection's border lies just outside the display, so it isn't visible (as in Kap),
+        // and it animates out to the edges when toggling fullscreen.
+        if let rect = model.rect {
             let outline = CGPath(rect: rect.insetBy(dx: -0.5, dy: -0.5), transform: nil)
             whiteBorder.path = outline
             dashBorder.path = outline
@@ -147,6 +161,7 @@ final class OverlayView: NSView {
     }
 
     private var isMoving: Bool { if case .moving = drag { true } else { false } }
+    private var isDragging: Bool { if case .none = drag { false } else { true } }
 
     private static func point(of handle: ResizeHandle, in rect: CGRect) -> CGPoint {
         CGPoint(x: handle.left ? rect.minX : handle.right ? rect.maxX : rect.midX,
