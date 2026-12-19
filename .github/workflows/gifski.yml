@@ -1,0 +1,47 @@
+# Builds an unmodified gifski release from crates.io for Kapt and publishes it as a prerelease asset.
+# Run manually: gh workflow run gifski.yml -f version=1.34.0
+# Default features only (gifsicle + binary). Never enable `video*`: that would embed ffmpeg.
+name: Build gifski
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: gifski version (crates.io)
+        required: true
+        default: "1.34.0"
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-26
+    env:
+      VERSION: ${{ inputs.version }}
+      MACOSX_DEPLOYMENT_TARGET: "26.0"
+    steps:
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+      - name: Build
+        run: cargo install gifski --version "$VERSION" --locked --target aarch64-apple-darwin --root out
+      - name: Verify only system libraries are linked
+        run: |
+          otool -L out/bin/gifski
+          if otool -L out/bin/gifski | tail -n +2 | grep -vE '^\s+(/usr/lib/|/System/)'; then
+            echo "gifski links non-system libraries" >&2; exit 1
+          fi
+          out/bin/gifski --version
+      - name: Package
+        run: |
+          mkdir -p pkg
+          cp out/bin/gifski pkg/
+          curl -fsSL "https://raw.githubusercontent.com/ImageOptim/gifski/$VERSION/LICENSE" -o pkg/LICENSE
+          tar -C pkg -cJf "gifski-$VERSION-arm64.tar.xz" gifski LICENSE
+          shasum -a 256 "gifski-$VERSION-arm64.tar.xz" | tee "gifski-$VERSION-arm64.tar.xz.sha256"
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "gifski-$VERSION" --repo "$GITHUB_REPOSITORY" --prerelease \
+            --title "gifski $VERSION (helper for Kapt)" \
+            --notes "Unmodified gifski $VERSION built from crates.io for Kapt (arm64, macOS 26). AGPL-3.0. Source: https://github.com/ImageOptim/gifski/tree/$VERSION" \
+            "gifski-$VERSION-arm64.tar.xz" "gifski-$VERSION-arm64.tar.xz.sha256"

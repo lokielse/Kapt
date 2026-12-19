@@ -1,0 +1,4 @@
+// Shared build settings. Put DEVELOPMENT_TEAM and CODE_SIGN_IDENTITY in Config/Local.xcconfig (git-ignored).
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY = -
+#include? "Local.xcconfig"
