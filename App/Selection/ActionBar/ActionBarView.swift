@@ -61,7 +61,7 @@ struct ActionBarView: View {
     private var mainRight: some View {
         HStack(spacing: 0) {
             let isFullscreen = selection?.isFullscreen == true
-            BarIcon(help: isFullscreen ? "Exit fullscreen selection" : "Select the whole display", active: isFullscreen,
+            BarIcon(help: isFullscreen ? "Exit fullscreen selection" : "Select the whole display",
                     action: actions.toggleFullscreen) {
                 FullscreenGlyph(exit: isFullscreen)
             }
@@ -124,31 +124,35 @@ extension BarIcon where Glyph == AnyView {
 }
 
 /// Kap's fullscreen / exit-fullscreen glyphs (Material icons in `renderer/vectors/{fullscreen,exit-fullscreen}.js`):
-/// four corner brackets, pointing outward to enter and inward to exit. Drawn on Kap's 24-unit grid.
+/// four corner brackets, pointing outward to enter and inward to exit. Drawn on Kap's 24-unit grid as a
+/// plain filled shape so it takes the same foreground colour as the SF Symbols next to it.
 struct FullscreenGlyph: View {
     let exit: Bool
 
     var body: some View {
-        Canvas { context, size in
-            let s = size.width / 24
-            var path = Path()
-            if exit {
-                for (corner, a, b) in [((15.0, 15.0), (19.0, 15.0), (15.0, 19.0)), ((9.0, 15.0), (5.0, 15.0), (9.0, 19.0)),
-                                       ((9.0, 9.0), (5.0, 9.0), (9.0, 5.0)), ((15.0, 9.0), (19.0, 9.0), (15.0, 5.0))] {
-                    path.move(to: CGPoint(x: a.0 * s, y: a.1 * s))
-                    path.addLine(to: CGPoint(x: corner.0 * s, y: corner.1 * s))
-                    path.addLine(to: CGPoint(x: b.0 * s, y: b.1 * s))
-                }
-            } else {
-                for (corner, a, b) in [((4.0, 4.0), (4.0, 9.0), (9.0, 4.0)), ((20.0, 4.0), (15.0, 4.0), (20.0, 9.0)),
-                                       ((20.0, 20.0), (20.0, 15.0), (15.0, 20.0)), ((4.0, 20.0), (9.0, 20.0), (4.0, 15.0))] {
-                    path.move(to: CGPoint(x: a.0 * s, y: a.1 * s))
-                    path.addLine(to: CGPoint(x: corner.0 * s, y: corner.1 * s))
-                    path.addLine(to: CGPoint(x: b.0 * s, y: b.1 * s))
-                }
-            }
-            context.stroke(path, with: .foreground, style: StrokeStyle(lineWidth: 2 * s, lineCap: .butt, lineJoin: exit ? .miter : .round))
+        // Kap draws an 18-unit glyph in a 24 pt box; 26 pt matches the optical size of the 18 pt SF Symbols.
+        Group {
+            if exit { FullscreenShape(exit: true) } else { FullscreenShape(exit: false) }
         }
-        .frame(width: 22, height: 22)
+        .frame(width: 26, height: 26)
+    }
+}
+
+private struct FullscreenShape: Shape {
+    let exit: Bool
+
+    func path(in rect: CGRect) -> Path {
+        let s = min(rect.width, rect.height) / 24
+        func p(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: rect.minX + x * s, y: rect.minY + y * s) }
+        let corners: [((Double, Double), (Double, Double), (Double, Double))] = exit
+            ? [((15, 15), (19, 15), (15, 19)), ((9, 15), (5, 15), (9, 19)), ((9, 9), (5, 9), (9, 5)), ((15, 9), (19, 9), (15, 5))]
+            : [((4, 4), (4, 9), (9, 4)), ((20, 4), (15, 4), (20, 9)), ((20, 20), (20, 15), (15, 20)), ((4, 20), (9, 20), (4, 15))]
+        var line = Path()
+        for (corner, a, b) in corners {
+            line.move(to: p(a.0, a.1))
+            line.addLine(to: p(corner.0, corner.1))
+            line.addLine(to: p(b.0, b.1))
+        }
+        return line.strokedPath(StrokeStyle(lineWidth: 2 * s, lineCap: .butt, lineJoin: exit ? .miter : .round))
     }
 }
