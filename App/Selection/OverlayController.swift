@@ -16,7 +16,10 @@ final class OverlayController: NSObject, OverlayPresenting, NSWindowDelegate {
 
     private let coordinator: SessionCoordinator
     private(set) var displays: [Display] = []
-    private(set) var isVisible = false
+    private(set) var isVisible = false {
+        didSet { onVisibilityChanged?() }
+    }
+    var onVisibilityChanged: (() -> Void)?
     /// Ignore resign-key while another app is being activated by the window picker (Kap waits 300 ms).
     var suppressDeactivationUntil: Date = .distantPast
     /// Called after the displays are rebuilt, so per-display accessories (the action bar) can follow.

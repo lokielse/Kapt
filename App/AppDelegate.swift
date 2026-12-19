@@ -6,6 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var coordinator: SessionCoordinator!
     private var statusItemController: StatusItemController?
     private var overlayController: OverlayController?
+    private var actionBarController: ActionBarController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Defaults.register()
@@ -17,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let overlay = OverlayController(coordinator: coordinator)
         overlayController = overlay
         coordinator.overlay = overlay
+        actionBarController = ActionBarController(overlay: overlay, coordinator: coordinator)
         statusItemController = StatusItemController(coordinator: coordinator)
         coordinator.runAutomaticRecordingIfRequested()
     }
