@@ -32,7 +32,7 @@ struct OptionsBar: View {
             .labelsHidden()
             .frame(width: 60)
             Spacer(minLength: 8)
-            Picker("Format", selection: Binding(get: { options.format }, set: changeFormat)) {
+            Picker("Format", selection: Binding(get: { options.format }, set: { changeFormat($0) })) {
                 ForEach(ExportFormat.allCases, id: \.self) { Text($0.title).tag($0) }
             }
             .labelsHidden()
