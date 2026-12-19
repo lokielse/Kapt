@@ -23,7 +23,7 @@ final class DevRecorderController: NSObject {
     init(statusItem: NSStatusItem) {
         self.statusItem = statusItem
         super.init()
-        statusItem.button?.image = NSImage(systemSymbolName: "record.circle", accessibilityDescription: "Kapt")
+        statusItem.button?.image = MenuBarIcon.image()
         statusItem.button?.imagePosition = .imageLeading
         let menu = NSMenu()
         menu.autoenablesItems = false

@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/images/icon.png" width="128" height="128" alt="Kapt app icon">
+
 # Kapt
 
 **Record your screen. Get a small, sharp GIF or MP4.**
@@ -119,6 +121,7 @@ make project    # generate Kapt.xcodeproj from project.yml
 make gifski     # download the CI-built gifski helper into App/Resources/Helpers
 make app        # Debug build of Kapt.app into build/
 make dist       # Release build, signed, packaged as build/Kapt.dmg
+make icon       # regenerate the app icon from scripts/make-icon.swift
 make bench      # export benchmark against Kap's settings (needs ffmpeg with VMAF)
 ```
 
