@@ -1,0 +1,16 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "34c0b4633322c9fd4dcf4fce997e389d1f1ec1a4",
+  "packages": {
+    ".": {
+      "release-type": "simple",
+      "package-name": "Kapt",
+      "include-component-in-tag": false,
+      "bump-minor-pre-major": true,
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [
+        { "type": "generic", "path": "project.yml" }
+      ]
+    }
+  }
+}
