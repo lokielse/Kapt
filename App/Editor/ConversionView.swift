@@ -2,8 +2,9 @@ import KaptCore
 import SwiftUI
 
 /// Kap's conversion view (`components/editor/conversion/**`): a column with a title row, a preview with
-/// progress, and the file details. The finished preview can be dragged into any app. Kap fixes the column
-/// at 370 pt, which leaves wide margins in a 900 pt window; Kapt sizes it to the window instead.
+/// progress, and the file details. The finished preview can be dragged into any app. Kap keeps the 900 pt
+/// editor window around a 370 pt column; Kapt shrinks the window to fit the column instead (`EditorWindow`),
+/// fixed size while converting.
 struct ConversionView: View {
     @Bindable var document: EditorDocument
     let job: ExportJob
@@ -11,29 +12,39 @@ struct ConversionView: View {
     @State private var preview: NSImage?
     @State private var confirmingCancel = false
 
-    private static let margin: CGFloat = 40
-    private static let titleBar: CGFloat = 28
-    /// Title row, details and the spacing between them.
-    private static let chrome: CGFloat = 28 + 40 + 2 * 16
+    private static let columnWidth: CGFloat = 480
+    private static let maxPreviewHeight: CGFloat = 400
+    private static let margin: CGFloat = 32
+    private static let top: CGFloat = 40 // below the traffic lights
+    private static let titleRowHeight: CGFloat = 28
+    private static let detailsHeight: CGFloat = 36
+    private static let spacing: CGFloat = 16
 
-    private var aspect: CGFloat {
+    static func previewSize(aspect: CGFloat) -> CGSize {
+        let height = min(columnWidth / aspect, maxPreviewHeight)
+        return CGSize(width: height * aspect, height: height)
+    }
+
+    /// The window content size for a video of this aspect ratio.
+    static func contentSize(aspect: CGFloat) -> CGSize {
+        CGSize(width: columnWidth + 2 * margin,
+               height: top + titleRowHeight + spacing + previewSize(aspect: aspect).height + spacing + detailsHeight + margin)
+    }
+
+    static func aspect(of job: ExportJob) -> CGFloat {
         CGFloat(max(1, job.options.size.width)) / CGFloat(max(1, job.options.size.height))
     }
 
     var body: some View {
-        GeometryReader { geometry in
-            let available = CGSize(width: geometry.size.width - 2 * Self.margin,
-                                   height: geometry.size.height - Self.titleBar - 2 * Self.margin - Self.chrome)
-            let width = max(320, min(available.width, available.height * aspect))
-            VStack(spacing: 16) {
-                titleRow
-                previewArea(width: width)
-                details
-            }
-            .frame(width: width)
-            .padding(.top, Self.titleBar) // centred in the area below the title bar (traffic lights)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        VStack(spacing: Self.spacing) {
+            titleRow.frame(height: Self.titleRowHeight)
+            previewArea
+            details.frame(height: Self.detailsHeight, alignment: .top)
         }
+        .frame(width: Self.columnWidth)
+        .padding(.top, Self.top)
+        .padding(.bottom, Self.margin)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Color(white: 0x22 / 255))
         .task { preview = await thumbnails.previewImage(at: job.options.timeRange.start.seconds) }
         .onExitCommand { if job.isRunning { confirmingCancel = true } }
@@ -72,8 +83,9 @@ struct ConversionView: View {
         .controlSize(.regular)
     }
 
-    private func previewArea(width: CGFloat) -> some View {
-        ZStack {
+    private var previewArea: some View {
+        let size = Self.previewSize(aspect: Self.aspect(of: job))
+        return ZStack {
             Group {
                 if let preview {
                     Image(nsImage: preview).resizable().aspectRatio(contentMode: .fit)
@@ -92,7 +104,7 @@ struct ConversionView: View {
                 Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 32)).foregroundStyle(.yellow)
             }
         }
-        .frame(width: width, height: width / aspect)
+        .frame(width: size.width, height: size.height)
         .clipShape(RoundedRectangle(cornerRadius: 6))
         .onDrag {
             guard let url = job.resultURL else { return NSItemProvider() }

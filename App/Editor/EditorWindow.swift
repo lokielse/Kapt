@@ -40,6 +40,45 @@ final class EditorWindow: NSWindow {
             hosting.bottomAnchor.constraint(equalTo: effect.bottomAnchor),
         ])
         contentView = effect
+        observeMode()
+    }
+
+    // MARK: Conversion view sizing
+
+    /// The editing frame to return to when the user goes back from the conversion view.
+    private var editingFrame: NSRect?
+
+    private func observeMode() {
+        withObservationTracking {
+            _ = document.mode
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                self?.modeChanged()
+                self?.observeMode()
+            }
+        }
+    }
+
+    /// The conversion view gets a window sized to fit it, not resizable; going back restores the editor.
+    private func modeChanged() {
+        let animate = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        switch document.mode {
+        case let .converting(id):
+            guard editingFrame == nil, let job = ExportQueue.shared.jobs.first(where: { $0.id == id }) else { return }
+            editingFrame = frame
+            styleMask.remove(.resizable)
+            minSize = .zero
+            let content = ConversionView.contentSize(aspect: ConversionView.aspect(of: job))
+            var target = frameRect(forContentRect: NSRect(origin: .zero, size: content))
+            target.origin = NSPoint(x: frame.midX - target.width / 2, y: frame.maxY - target.height) // keep the top centre
+            setFrame(target, display: true, animate: animate)
+        case .editing:
+            guard let editingFrame else { return }
+            self.editingFrame = nil
+            styleMask.insert(.resizable)
+            minSize = Self.minSize
+            setFrame(editingFrame, display: true, animate: animate)
+        }
     }
 
     /// Video aspect-fit into 900 × 506 plus the options bar, capped at 80 % of the visible screen.
