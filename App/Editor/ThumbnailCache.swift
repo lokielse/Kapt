@@ -28,6 +28,15 @@ final class ThumbnailCache {
         return image
     }
 
+    /// A sharp frame for the conversion preview (370 × 300 pt at 2×), exact time, not cached.
+    func previewImage(at seconds: Double) async -> NSImage? {
+        let generator = AVAssetImageGenerator(asset: self.generator.asset)
+        generator.maximumSize = CGSize(width: 740 * 2, height: 600 * 2) // headroom for 3× / zoomed displays
+        generator.appliesPreferredTrackTransform = true
+        guard let cgImage = await Self.generate(GeneratorBox(generator: generator), at: seconds) else { return nil }
+        return NSImage(cgImage: cgImage, size: .zero)
+    }
+
     /// AVAssetImageGenerator is thread-safe for image requests but not marked Sendable.
     private struct GeneratorBox: @unchecked Sendable { let generator: AVAssetImageGenerator }
 

@@ -15,13 +15,12 @@ struct ConversionView: View {
             titleRow
             previewArea
             details
-            Spacer(minLength: 0)
         }
         .frame(width: 370)
-        .padding(.top, 36)
+        .padding(.top, 28) // clear the title bar (traffic lights) so the column is centred in the visible area
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(white: 0x22 / 255))
-        .task { preview = await thumbnails.image(at: job.options.timeRange.start.seconds) }
+        .task { preview = await thumbnails.previewImage(at: job.options.timeRange.start.seconds) }
         .onExitCommand { if job.isRunning { confirmingCancel = true } }
         .confirmationDialog("Are you sure you want to discard this conversion?", isPresented: $confirmingCancel) {
             Button("Discard", role: .destructive) {
