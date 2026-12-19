@@ -16,6 +16,9 @@
           "type": "generic",
           "path": "project.yml"
         }
+      ],
+      "exclude-paths": [
+        "site"
       ]
     }
   }

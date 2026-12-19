@@ -62,7 +62,7 @@ Kapt is pre-release: the [roadmap](#roadmap) shows what works today.
 
 ## Roadmap
 
-Kapt is in active development and has no release yet.
+Kapt is in active development. Website: [kapt.soo.dev](https://kapt.soo.dev).
 
 - [x] Recording engine: ScreenCaptureKit capture, pause/resume, system audio + microphone
 - [x] Export engine: tuned MP4 (H.264/HEVC) and gifski GIF, benchmarked against Kap
