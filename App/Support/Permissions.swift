@@ -11,9 +11,20 @@ enum Permissions {
         return true
     }
 
+    private static let promptedBuildKey = "screenCapturePromptedBuild"
+
     private static func ensureScreenRecording() -> Bool {
         if ScreenCapturePermission.isGranted { return true }
+        // macOS shows its own prompt once per app identity, so our alert would only stack on
+        // top of it. Ad-hoc builds get a new identity per build, so the system prompts again
+        // after an update: key the "already prompted" flag by build number.
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+        let systemWillPrompt = Defaults.store.string(forKey: promptedBuildKey) != build
         ScreenCapturePermission.request()
+        if systemWillPrompt {
+            Defaults.store.set(build, forKey: promptedBuildKey)
+            return false
+        }
         let alert = NSAlert()
         alert.messageText = "Kapt needs Screen Recording permission"
         alert.informativeText = "Allow Kapt in System Settings → Privacy & Security → Screen & System Audio Recording. macOS may ask you to quit and reopen Kapt."

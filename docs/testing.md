@@ -5,7 +5,8 @@ Recording permission on every rebuild). Reference: `docs/superpowers/specs/2026-
 
 ## Permissions (fresh state: `tccutil reset ScreenCapture dev.soo.kapt`, `tccutil reset Microphone dev.soo.kapt`)
 
-- [ ] Clicking the menu bar icon without Screen Recording permission shows the explanation and opens System Settings
+- [ ] First click without Screen Recording permission shows only the macOS prompt (no Kapt alert on top)
+- [ ] Clicking again after denying shows Kapt's explanation, and its button opens System Settings
 - [ ] With Audio recording on and the microphone denied, the overlay shows Kap's dialog; Continue turns audio recording off
 
 ## Menu bar (spec §4)
