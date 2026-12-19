@@ -252,6 +252,12 @@ public enum CropperGeometry {
         clampInside(CGRect(origin: origin, size: size), bounds: bounds)
     }
 
+    /// The capture target for a display-local selection. SCK's `sourceRect` is display-local with a
+    /// top-left origin too, so no flip is needed; fractional points are rounded outward.
+    public static func captureTarget(rect: CGRect, displayID: CGDirectDisplayID, scale: CGFloat) -> CaptureTarget {
+        CaptureTarget(displayID: displayID, sourceRect: rect.standardized.integral, scale: scale)
+    }
+
     private static func clampInside(_ rect: CGRect, bounds: CGSize) -> CGRect {
         let width = min(rect.width, bounds.width), height = min(rect.height, bounds.height)
         return CGRect(x: min(max(0, rect.minX), bounds.width - width),

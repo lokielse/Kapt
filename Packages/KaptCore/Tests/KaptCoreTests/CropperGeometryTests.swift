@@ -96,6 +96,21 @@ private func ratioHolds(_ r: CGRect, _ ratio: AspectRatio) -> Bool {
             == CGRect(x: 0, y: 1, width: 100, height: 100))
     }
 
+    @Test func sourceRectOnSecondaryDisplay() {
+        // A display-local selection maps to SCK's display-local sourceRect unchanged, whatever the
+        // display's global origin; pixel size follows the display's own scale.
+        let rect = CGRect(x: 10, y: 20, width: 300, height: 200)
+        let target1 = CropperGeometry.captureTarget(rect: rect, displayID: 2, scale: 1)
+        #expect(target1.sourceRect == rect)
+        #expect(target1.displayID == 2)
+        #expect(CaptureGeometry.evenPixelSize(points: target1.sourceRect.size, scale: target1.scale) == PixelSize(width: 300, height: 200))
+        let target2 = CropperGeometry.captureTarget(rect: rect, displayID: 2, scale: 2)
+        #expect(CaptureGeometry.evenPixelSize(points: target2.sourceRect.size, scale: target2.scale) == PixelSize(width: 600, height: 400))
+        // Fractional points (from mouse positions) are rounded outward to whole points.
+        let fractional = CropperGeometry.captureTarget(rect: CGRect(x: 10.4, y: 20.6, width: 99.2, height: 50.1), displayID: 1, scale: 2)
+        #expect(fractional.sourceRect == CGRect(x: 10, y: 20, width: 100, height: 51))
+    }
+
     @Test func randomResizesStayInBounds() {
         var seed: UInt64 = 42
         func next(_ limit: CGFloat) -> CGFloat {
