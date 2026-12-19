@@ -12,8 +12,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Defaults.register()
         let coordinator = SessionCoordinator()
         self.coordinator = coordinator
-        coordinator.onRecordingFinished = { url, _ in
-            NSWorkspace.shared.activateFileViewerSelecting([url])
+        coordinator.onRecordingFinished = { url, scale in
+            EditorController.shared.open(url, isNewRecording: true, pointScale: scale)
         }
         let overlay = OverlayController(coordinator: coordinator)
         overlayController = overlay
