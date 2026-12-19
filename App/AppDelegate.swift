@@ -1,5 +1,6 @@
 import AppKit
 import KaptCore
+import UniformTypeIdentifiers
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -35,7 +36,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ExportQueue.shared.onJobFinished = { ExportHistoryController.shared.record($0) }
         AppActions.showExportHistory = { ExportHistoryController.shared.show() }
         AppActions.openSettings = { SettingsController.shared.show() }
+        AppActions.openVideo = { Self.showOpenPanel() }
+        coordinator.canOpenOverlay = { Permissions.ensureForOverlay() }
+        statusItemController?.onOpenFiles = { Self.openVideos($0) }
         Shortcuts.install(coordinator: coordinator)
         coordinator.runAutomaticRecordingIfRequested()
+    }
+
+    /// Files opened from Finder or `open -a Kapt file.mov`.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        Self.openVideos(urls.filter { StatusItemController.openableExtensions.contains($0.pathExtension.lowercased()) })
+    }
+
+    static func openVideos(_ urls: [URL]) {
+        for url in urls { EditorController.shared.open(url, isNewRecording: false) }
+    }
+
+    /// Cog menu ▸ Open Video… (Kap `getOpenFileMenuItem`).
+    static func showOpenPanel() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.mpeg4Movie, .quickTimeMovie] + [UTType(filenameExtension: "m4v")].compactMap { $0 }
+        panel.allowsMultipleSelection = true
+        NSApp.activate()
+        guard panel.runModal() == .OK else { return }
+        openVideos(panel.urls)
     }
 }
