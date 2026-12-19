@@ -56,7 +56,7 @@ content; its per-frame palettes also target the banding Kap shows on gradients a
 - 📦 **Export to GIF, MP4 (H.264) or MP4 (HEVC)** with frame rate and size options and an estimated file size before you export
 - 📋 **Copy, save or drag** the exported file straight into a browser, chat or issue
 - 🗂️ **Export history** and drag-to-open: drop a video on the menu bar icon to edit it
-- ⌨️ **Global shortcut** to start and stop; a menu bar app that only shows a Dock icon while a window is open
+- ⌨️ **Global shortcut** to start and stop; a menu bar app with no Dock icon
 
 Kapt is pre-release: the [roadmap](#roadmap) shows what works today.
 

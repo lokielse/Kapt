@@ -159,8 +159,8 @@ menu bar right-click ──▶ Cog menu                                 Paused (
   **"Are you sure that you want to discard this recording?"** / "You will no longer be able to edit and
   export the original recording." [Discard] [Cancel] (Kap text). Opened files don't ask.
 - File menu adds **Save Original…** (⌘S) for new recordings: save panel, copy the `.mov` (clone).
-- The Dock icon appears while any editor or Export History window is open, and hides again after
-  (Kap `utils/dock.ts`). The app stays a menu bar app otherwise (`LSUIElement` + activation policy switching).
+- No Dock icon, ever (`LSUIElement`): windows (editor, Export History, Settings) open in front of other
+  apps instead. Kap shows a Dock icon while an editor is open (`utils/dock.ts`); Kapt drops that by choice.
 - One editor per file; opening the same file again focuses it.
 
 ### 6.2 Video and play bar
@@ -252,7 +252,7 @@ but not permitted: Kap's dialog text ("Kapt cannot access the microphone." … [
 
 ```
 App/
-├─ AppDelegate.swift                 # activation policy, Dock show/hide, lifecycle
+├─ AppDelegate.swift                 # lifecycle
 ├─ MenuBar/StatusItemController.swift  # click routing per state, icons, cog & record menus, drop files
 ├─ Session/SessionCoordinator.swift  # owns SessionState, ScreenRecorder; overlay → recording → editor
 ├─ Selection/
@@ -307,7 +307,7 @@ Packages/KaptCore/Sources/KaptCore/Selection/
 3. Recording state (dim, exclusion, record menu, pause/resume, animated icon) → editor hand-off.
 4. Editor: window, player, trim bar with thumbnails, options bar, size estimate.
 5. Conversion view + destinations (Save panel, Copy, Open With) + notification + Save Original.
-6. Export History window, Settings, global shortcut, permissions flow, drop-to-open, Dock policy.
+6. Export History window, Settings, global shortcut, permissions flow, drop-to-open.
 
 ## 12. Calls made by Claude (owner may override)
 

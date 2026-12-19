@@ -144,6 +144,9 @@ final class SessionCoordinator {
 
     func stop() {
         guard state == .recording || state == .paused else { return }
+        // Activate while the user's click or shortcut is still current: macOS (cooperative activation)
+        // refuses a later request, and the editor would open behind the frontmost app.
+        NSApp.activate()
         overlay?.hide()
         send(.stop)
         runningSince = nil

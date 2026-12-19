@@ -119,12 +119,10 @@ final class SettingsController: NSObject, NSWindowDelegate {
         window.delegate = self
         window.center()
         self.window = window
-        DockPolicy.windowOpened()
-        window.makeKeyAndOrderFront(nil)
+        WindowFront.show(window)
     }
 
     func windowWillClose(_ notification: Notification) {
         window = nil
-        DockPolicy.windowClosed()
     }
 }

@@ -18,8 +18,7 @@ final class EditorController: NSObject, NSWindowDelegate {
 
     func open(_ url: URL, isNewRecording: Bool, pointScale: CGFloat = 1) {
         if let window = windows[url] {
-            window.makeKeyAndOrderFront(nil)
-            NSApp.activate()
+            WindowFront.show(window)
             return
         }
         let document = EditorDocument(sourceURL: url, isNewRecording: isNewRecording, pointScale: pointScale)
@@ -34,11 +33,7 @@ final class EditorController: NSObject, NSWindowDelegate {
             window.delegate = self
             windows[url] = window
             window.applyInitialSize()
-            DockPolicy.windowOpened()
-            window.makeKeyAndOrderFront(nil)
-            // Kapt is usually not the active app when a recording stops (the click went to the menu bar),
-            // so the editor would open behind the frontmost app's windows.
-            NSApp.activate()
+            WindowFront.show(window)
         }
     }
 
@@ -70,6 +65,5 @@ final class EditorController: NSObject, NSWindowDelegate {
         windows[document.sourceURL] = nil
         confirmedClose.remove(document.sourceURL)
         sourceClosed(document)
-        DockPolicy.windowClosed()
     }
 }

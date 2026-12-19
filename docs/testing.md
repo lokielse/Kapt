@@ -48,7 +48,7 @@ Recording permission on every rebuild). Reference: `docs/superpowers/specs/2026-
 
 ## Editor (spec §6)
 
-- [ ] Opens after stopping, with a Dock icon; size fits the video; the close button shows the edited dot
+- [ ] Opens in front of other apps after stopping, with no Dock icon; size fits the video; the close button shows the edited dot
 - [ ] Hover shows play/pause, times, trim bar with the Kap gradient, mute (disabled without audio)
 - [ ] Dragging handles trims and seeks; hovering the track shows a thumbnail and time; playback loops in the range
 - [ ] Space, I, O, ←, → work; typing in size fields doesn't trigger them
