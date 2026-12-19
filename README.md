@@ -10,6 +10,7 @@ A free, open-source **screen recorder for macOS**: select an area, record, trim,
 A native Swift successor to [Kap](https://github.com/wulkano/Kap) with the same simple workflow,
 built on **ScreenCaptureKit**, with MP4s up to **3.4× smaller** than Kap's and GIFs encoded by **gifski**.
 
+[![Download for macOS](https://img.shields.io/github/v/release/lokielse/Kapt?label=Download&logo=apple&color=ff453a)](https://github.com/lokielse/Kapt/releases/latest/download/Kapt.dmg)
 ![macOS 26+](https://img.shields.io/badge/macOS-26%2B-black?logo=apple)
 ![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-M1%20or%20later-black)
 ![Swift](https://img.shields.io/badge/Swift-6-orange?logo=swift&logoColor=white)
@@ -97,9 +98,25 @@ Kapt works like Kap, so Kap users can switch without relearning anything:
 
 Requires an **Apple Silicon Mac** (M1 or later) with **macOS 26 or later**.
 
-Download the disk image from the [Releases page](https://github.com/lokielse/Kapt/releases), open it and
-drag Kapt to Applications. Automatic updates and a Homebrew cask follow later. You can also
-[build from source](#build-from-source).
+**Easiest: one line in Terminal** (no security warning, also used to update):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/lokielse/Kapt/main/scripts/install.sh | bash
+```
+
+**Or download the disk image:**
+
+1. **[Download Kapt.dmg](https://github.com/lokielse/Kapt/releases/latest/download/Kapt.dmg)**, open it and **drag Kapt onto the Applications folder**.
+2. Open Kapt from Applications. Because the app isn't signed with a paid Apple Developer ID yet, macOS blocks it the first time: click **Done**, then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+   **Or in Terminal:** `xattr -dr com.apple.quarantine /Applications/Kapt.app`
+3. Click the Kapt icon in the menu bar and allow **Screen Recording** when macOS asks.
+
+After an update, allow Screen Recording again: each unsigned version looks like a new app to macOS. The
+install script resets the old permission for you.
+
+📖 **[Step-by-step install guide and troubleshooting](docs/install.md)**: the "damaged and can't be
+opened" message, Screen Recording after updates, and uninstalling. Automatic updates and a Homebrew cask
+follow once Kapt is signed. You can also [build from source](#build-from-source).
 
 ## FAQ
 
@@ -119,6 +136,11 @@ which keeps it small and reliable.
 **Why no WebM or AV1?**
 Few Kap users asked for them (the WebM requests have 2–3 reactions, AV1 none), and MP4 H.264 plays
 everywhere: browsers, GitHub, Slack.
+
+**Why does macOS warn me when I open Kapt?**
+Signing and notarizing require a paid Apple Developer membership, which Kapt doesn't have yet. The DMG
+is built by GitHub Actions straight from this repository's source; you can also build it yourself.
+See the [install guide](docs/install.md).
 
 **Does Kapt upload anything?**
 No. Recordings stay on your Mac. There is no account and no telemetry.
