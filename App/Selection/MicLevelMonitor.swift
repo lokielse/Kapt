@@ -21,10 +21,9 @@ final class MicLevelMonitor {
         }
         let format = input.outputFormat(forBus: 0)
         guard format.channelCount > 0 else { return }
-        input.installTap(onBus: 0, bufferSize: 2048, format: format) { [weak self] buffer, _ in
-            let level = Self.rmsDecibels(buffer)
+        input.installTap(onBus: 0, bufferSize: 2048, format: format, block: Self.makeTap { [weak self] level in
             Task { @MainActor in self?.isAboveThreshold = level > Self.thresholdDB }
-        }
+        })
         do {
             try engine.start()
             self.engine = engine
@@ -38,6 +37,12 @@ final class MicLevelMonitor {
         engine?.stop()
         engine = nil
         isAboveThreshold = false
+    }
+
+    /// Built outside the main actor: the tap runs on the audio thread, and a closure written inside this
+    /// `@MainActor` type would inherit main-actor isolation and trap there (Swift 6 runtime check).
+    nonisolated private static func makeTap(onLevel: @escaping @Sendable (Float) -> Void) -> AVAudioNodeTapBlock {
+        { buffer, _ in onLevel(rmsDecibels(buffer)) }
     }
 
     nonisolated private static func rmsDecibels(_ buffer: AVAudioPCMBuffer) -> Float {

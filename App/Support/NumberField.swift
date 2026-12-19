@@ -9,8 +9,8 @@ struct NumberField: View {
     let value: Int?
     var width: CGFloat = 64
     var height: CGFloat = 32
-    /// Returns `true` when the value was clamped (the field shakes).
-    let commit: (Int) -> Bool
+    /// Applies a typed value; returns the value actually applied and whether it was clamped (the field shakes).
+    let commit: (Int) -> (applied: Int, clamped: Bool)
 
     @State private var text = ""
     @State private var shakes = 0
@@ -53,8 +53,9 @@ struct NumberField: View {
             }
             return
         }
-        let rounded = Int(number.rounded())
-        if commit(rounded) { shakes += 1 }
-        if restoreOnFailure { text = value.map(String.init) ?? text }
+        let result = commit(Int(number.rounded()))
+        if result.clamped { shakes += 1 }
+        // Show what was applied: `value` is still the pre-commit value in this view copy.
+        text = String(result.applied)
     }
 }

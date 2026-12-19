@@ -74,7 +74,7 @@ struct AdvancedRight: View {
     var body: some View {
         HStack(spacing: 8) {
             NumberField(label: "Width", value: selection?.rect.map { Int($0.width.rounded()) }) { value in
-                update { rect, model in
+                update(\.width) { rect, model in
                     CropperGeometry.setWidth(value, of: rect, ratio: model.ratio, ratioLocked: model.ratioLocked, bounds: model.bounds)
                 }
             }
@@ -89,7 +89,7 @@ struct AdvancedRight: View {
             .help("Swap width and height")
             .accessibilityLabel("Swap width and height")
             NumberField(label: "Height", value: selection?.rect.map { Int($0.height.rounded()) }) { value in
-                update { rect, model in
+                update(\.height) { rect, model in
                     CropperGeometry.setHeight(value, of: rect, ratio: model.ratio, ratioLocked: model.ratioLocked, bounds: model.bounds)
                 }
             }
@@ -99,13 +99,16 @@ struct AdvancedRight: View {
     }
 
     /// Without a selection, typing a size creates one from the display centre (Kap's default x/y).
-    private func update(_ change: (CGRect, SelectionModel) -> (rect: CGRect, clamped: Bool)) -> Bool {
-        guard let model = selection, !model.isFullscreen else { return false }
+    private func update(_ dimension: KeyPath<CGRect, CGFloat>,
+                        _ change: (CGRect, SelectionModel) -> (rect: CGRect, clamped: Bool)) -> (applied: Int, clamped: Bool) {
+        guard let model = selection, !model.isFullscreen else {
+            return (Int((selection?.rect?[keyPath: dimension] ?? 0).rounded()), true)
+        }
         let rect = model.rect ?? CGRect(x: model.bounds.width / 2, y: model.bounds.height / 2, width: 0, height: 0)
         let result = change(rect, model)
         model.setRect(result.rect, updateRatio: true)
         model.commit()
-        return result.clamped
+        return (Int(result.rect[keyPath: dimension].rounded()), result.clamped)
     }
 
     private func swap() {

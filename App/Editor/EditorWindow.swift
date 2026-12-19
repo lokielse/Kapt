@@ -31,6 +31,7 @@ final class EditorWindow: NSWindow {
         root.convert = { [weak self] in self?.convert() }
         let hosting = NSHostingView(rootView: root)
         hosting.translatesAutoresizingMaskIntoConstraints = false
+        hosting.sizingOptions = [] // the window size is ours (video aspect), not SwiftUI's ideal size
         effect.addSubview(hosting)
         NSLayoutConstraint.activate([
             hosting.leadingAnchor.constraint(equalTo: effect.leadingAnchor),

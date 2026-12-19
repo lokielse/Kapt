@@ -77,9 +77,7 @@ struct SettingsView: View {
 
     private func requestMicrophone() {
         guard AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined else { return }
-        AVCaptureDevice.requestAccess(for: .audio) { granted in
-            if !granted { Task { @MainActor in recordAudio = false } }
-        }
+        Task { if await !AVCaptureDevice.requestAccess(for: .audio) { recordAudio = false } }
     }
 
     private func setLaunchAtLogin(_ on: Bool) {

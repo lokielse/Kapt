@@ -7,15 +7,17 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
     static let shared = Notifications()
 
     static func fileSaved(_ url: URL) {
-        let center = UNUserNotificationCenter.current()
-        center.delegate = shared
-        center.requestAuthorization(options: [.alert]) { granted, _ in
-            guard granted else { return }
+        UNUserNotificationCenter.current().delegate = shared
+        // Async APIs only: completion-handler closures written here would inherit main-actor isolation and
+        // trap when the framework calls them on a background queue (Swift 6 runtime check).
+        Task {
+            let center = UNUserNotificationCenter.current()
+            guard (try? await center.requestAuthorization(options: [.alert])) == true else { return }
             let content = UNMutableNotificationContent()
             content.title = "File saved successfully!"
             content.body = url.lastPathComponent
             content.userInfo = ["path": url.path]
-            UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
+            try? await center.add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
         }
     }
 

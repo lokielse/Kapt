@@ -17,12 +17,12 @@ struct OptionsBar: View {
             NumberField(label: "Width", value: options.size.width, width: 48, height: 22) { value in
                 let result = OutputSize.fitting(width: value, source: document.sourceSize)
                 setSize(result.size)
-                return result.clamped
+                return (result.size.width, result.clamped)
             }
             NumberField(label: "Height", value: options.size.height, width: 48, height: 22) { value in
                 let result = OutputSize.fitting(height: value, source: document.sourceSize)
                 setSize(result.size)
-                return result.clamped
+                return (result.size.height, result.clamped)
             }
             percentMenu
             Text("FPS").padding(.leading, 8)
@@ -43,7 +43,8 @@ struct OptionsBar: View {
                 .frame(minWidth: 56, alignment: .trailing)
                 .help("Estimated file size")
             Button("Convert", action: convert)
-                .keyboardShortcut(.defaultAction)
+                .keyboardShortcut(.return, modifiers: .command) // not plain Return: that commits the size fields
+                .buttonStyle(.borderedProminent)
         }
         .font(.system(size: 12))
         .controlSize(.small)

@@ -32,9 +32,7 @@ enum Permissions {
         case .authorized:
             return
         case .notDetermined:
-            AVCaptureDevice.requestAccess(for: .audio) { granted in
-                if !granted { Task { @MainActor in Defaults.recordAudio = false } }
-            }
+            Task { if await !AVCaptureDevice.requestAccess(for: .audio) { Defaults.recordAudio = false } }
         default:
             let alert = NSAlert()
             alert.alertStyle = .warning
