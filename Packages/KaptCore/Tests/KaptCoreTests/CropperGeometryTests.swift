@@ -111,6 +111,21 @@ private func ratioHolds(_ r: CGRect, _ ratio: AspectRatio) -> Bool {
         #expect(fractional.sourceRect == CGRect(x: 10, y: 20, width: 100, height: 51))
     }
 
+    @Test func windowFrameToDisplayLocal() {
+        // CG global (top-left) window frame → the display containing its centre, display-local and clipped.
+        let displays: [(id: CGDirectDisplayID, bounds: CGRect)] = [
+            (1, CGRect(x: 0, y: 0, width: 1440, height: 900)),
+            (2, CGRect(x: 1440, y: -200, width: 1920, height: 1080)),
+        ]
+        let onSecond = CropperGeometry.locate(windowFrame: CGRect(x: 1500, y: -100, width: 800, height: 600), displays: displays)
+        #expect(onSecond?.displayID == 2)
+        #expect(onSecond?.rect == CGRect(x: 60, y: 100, width: 800, height: 600))
+        let overhanging = CropperGeometry.locate(windowFrame: CGRect(x: -100, y: 500, width: 600, height: 600), displays: displays)
+        #expect(overhanging?.displayID == 1)
+        #expect(overhanging?.rect == CGRect(x: 0, y: 500, width: 500, height: 400))
+        #expect(CropperGeometry.locate(windowFrame: CGRect(x: 5000, y: 5000, width: 10, height: 10), displays: displays) == nil)
+    }
+
     @Test func randomResizesStayInBounds() {
         var seed: UInt64 = 42
         func next(_ limit: CGFloat) -> CGFloat {

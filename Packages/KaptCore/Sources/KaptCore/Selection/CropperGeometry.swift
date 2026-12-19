@@ -258,6 +258,17 @@ public enum CropperGeometry {
         CaptureTarget(displayID: displayID, sourceRect: rect.standardized.integral, scale: scale)
     }
 
+    /// Maps a window frame in CG global coordinates (top-left origin, as `SCWindow.frame`) to the display
+    /// containing its centre, as a display-local rect clipped to that display. `displays` use `CGDisplayBounds`.
+    public static func locate(windowFrame: CGRect,
+                              displays: [(id: CGDirectDisplayID, bounds: CGRect)]) -> (displayID: CGDirectDisplayID, rect: CGRect)? {
+        let center = CGPoint(x: windowFrame.midX, y: windowFrame.midY)
+        guard let display = displays.first(where: { $0.bounds.contains(center) }) else { return nil }
+        let clipped = windowFrame.intersection(display.bounds)
+        guard !clipped.isNull, !clipped.isEmpty else { return nil }
+        return (display.id, clipped.offsetBy(dx: -display.bounds.minX, dy: -display.bounds.minY))
+    }
+
     private static func clampInside(_ rect: CGRect, bounds: CGSize) -> CGRect {
         let width = min(rect.width, bounds.width), height = min(rect.height, bounds.height)
         return CGRect(x: min(max(0, rect.minX), bounds.width - width),

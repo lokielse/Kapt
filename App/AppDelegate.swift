@@ -18,7 +18,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let overlay = OverlayController(coordinator: coordinator)
         overlayController = overlay
         coordinator.overlay = overlay
-        actionBarController = ActionBarController(overlay: overlay, coordinator: coordinator)
+        let actionBar = ActionBarController(overlay: overlay, coordinator: coordinator)
+        actionBar.showApplications = { [weak overlay] model in
+            guard let overlay else { return }
+            let location = NSEvent.mouseLocation
+            Task { @MainActor in
+                let menu = await WindowPicker.menu(selected: model.selectedAppName) { picked in
+                    WindowPicker.select(picked, overlay: overlay)
+                }
+                menu.popUp(positioning: nil, at: location, in: nil)
+            }
+        }
+        actionBarController = actionBar
         statusItemController = StatusItemController(coordinator: coordinator)
         coordinator.runAutomaticRecordingIfRequested()
     }
