@@ -18,7 +18,11 @@ fi
 
 tmp=$(mktemp -d); trap 'rm -rf $tmp' EXIT
 asset="gifski-$version-arm64.tar.xz"
-curl -fL --retry 3 -o "$tmp/$asset" "https://github.com/lokielse/Kapt/releases/download/gifski-$version/$asset"
+# Anonymous download works once the repository is public; fall back to an authenticated gh
+# (CI sets GH_TOKEN) so private forks and pre-public builds still work.
+if ! curl -fsSL --retry 3 -o "$tmp/$asset" "https://github.com/lokielse/Kapt/releases/download/gifski-$version/$asset"; then
+  gh release download "gifski-$version" --repo lokielse/Kapt --pattern "$asset" --dir "$tmp" --clobber
+fi
 actual=$(shasum -a 256 "$tmp/$asset" | awk '{print $1}')
 if [[ $actual != $sha ]]; then
   echo "checksum mismatch for $asset: expected $sha, got $actual" >&2; exit 1

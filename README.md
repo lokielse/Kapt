@@ -144,15 +144,15 @@ To reset the permission while testing: `tccutil reset ScreenCapture dev.soo.kapt
 
 ### CI and releases
 
-CI (`.github/workflows/ci.yml`) runs the tests and builds the app on an Apple Silicon runner for every
-pull request and every push to `main`.
+CI (`.github/workflows/ci.yml`) runs the tests and packages an ad-hoc signed `Kapt.dmg` (kept as a build
+artifact) on an Apple Silicon runner for every pull request and every push to `main`.
 
 Releases are automated with [release-please](https://github.com/googleapis/release-please), driven by
 [Conventional Commits](https://www.conventionalcommits.org/) on `main`:
 
 - `fix: …` bumps the patch version and `feat: …` the minor version (before 1.0, `feat!:` also bumps the minor version). `docs:`, `ci:`, `chore:`, `refactor:` and `test:` don't trigger a release.
 - With squash merges, the **pull request title** becomes the commit message, so write it in that form.
-- release-please keeps a "chore(main): release x.y.z" pull request open with the next version, `CHANGELOG.md` and the version in `project.yml`. Merging it tags the release, and the `Release` workflow tests, builds and attaches `Kapt.dmg` and its SHA-256 checksum.
+- release-please keeps a "chore(main): release x.y.z" pull request open with the next version, `CHANGELOG.md` and the version in `project.yml`. Merging it creates the tag and a draft release; the `Release` workflow tests, builds and attaches `Kapt.dmg` and its SHA-256 checksum, and only then publishes the release. If packaging fails, the draft stays hidden until the failed job is re-run.
 
 The release build is signed with a Developer ID and notarized when these repository secrets are set;
 without them it is ad-hoc signed and the workflow logs a warning.

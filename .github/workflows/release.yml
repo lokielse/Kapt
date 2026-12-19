@@ -1,6 +1,7 @@
 # Releases are driven by Conventional Commits on main (see README → CI and releases).
-# release-please keeps a "chore(main): release x.y.z" PR open; merging it tags the release,
-# and the publish job attaches Kapt.dmg to it.
+# release-please keeps a "chore(main): release x.y.z" PR open; merging it tags the release as a
+# draft, and the publish job attaches Kapt.dmg and only then publishes it. If packaging fails,
+# the draft stays hidden: fix the cause and re-run the failed job.
 name: Release
 
 on:
@@ -74,10 +75,14 @@ jobs:
           fi
 
       - name: Package
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: make dist
 
-      - name: Upload to release
+      - name: Upload and publish
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.release-please.outputs.tag_name }}
-        run: gh release upload "$TAG" build/Kapt.dmg build/Kapt.dmg.sha256 --clobber
+        run: |
+          gh release upload "$TAG" build/Kapt.dmg build/Kapt.dmg.sha256 --clobber
+          gh release edit "$TAG" --draft=false --latest
