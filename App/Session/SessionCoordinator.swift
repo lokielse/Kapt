@@ -79,9 +79,9 @@ final class SessionCoordinator {
     // MARK: Recording
 
     /// Kap takes about 3 s to start recording: the overlay stays dimmed, then lightens and the menu bar icon
-    /// changes when recording begins. Users rely on that pause to get ready, so Kapt waits the same before
-    /// starting (not recorded; Esc cancels it).
-    static let startDelay: Duration = .seconds(3)
+    /// changes when recording begins. Users rely on that pause to get ready, so Kapt waits too before
+    /// starting (not recorded; Esc cancels it), a little shorter: 2 s.
+    static let startDelay: Duration = .seconds(2)
     @ObservationIgnored private var startTask: Task<Void, Never>?
 
     func startRecording(target: CaptureTarget, delay: Duration = SessionCoordinator.startDelay) {
