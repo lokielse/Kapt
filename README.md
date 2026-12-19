@@ -48,14 +48,15 @@ content; its per-frame palettes also target the banding Kap shows on gradients a
 
 ## Features
 
-- 🎯 **Select any area**: drag a rectangle, resize with handles, snap to a window, or pick a whole display; aspect-ratio presets and exact sizes
+- 🎯 **Select any area**: drag a rectangle, resize with handles, pick an app's window, or the whole display; aspect-ratio presets and exact sizes
 - 🎬 **Record at 30 or 60 fps** at native Retina resolution, with pause and resume; Kapt's own windows never appear in the recording
 - 🖱️ **Show the pointer and highlight clicks**, or hide them
 - 🔊 **System audio and microphone**, recorded as separate tracks and mixed on export
 - ✂️ **Trim** the start and end in a preview editor
 - 📦 **Export to GIF, MP4 (H.264) or MP4 (HEVC)** with frame rate and size options and an estimated file size before you export
 - 📋 **Copy, save or drag** the exported file straight into a browser, chat or issue
-- ⌨️ **Global shortcut** to start and stop, menu bar only (no Dock icon)
+- 🗂️ **Export history** and drag-to-open: drop a video on the menu bar icon to edit it
+- ⌨️ **Global shortcut** to start and stop; a menu bar app with no Dock icon
 
 Kapt is pre-release: the [roadmap](#roadmap) shows what works today.
 
@@ -66,10 +67,22 @@ Kapt is in active development and has no release yet.
 - [x] Recording engine: ScreenCaptureKit capture, pause/resume, system audio + microphone
 - [x] Export engine: tuned MP4 (H.264/HEVC) and gifski GIF, benchmarked against Kap
 - [x] Release pipeline: release-please, signed DMG on GitHub Releases
-- [ ] Selection overlay and recording controls
-- [ ] Editor: trim, export options, size estimate, post-export actions
-- [ ] Onboarding, settings, global shortcut, launch at login
+- [x] Selection overlay and recording controls, with Kap's interaction model
+- [x] Editor: trim, export options, size estimate, post-export actions
+- [x] Export history, settings, global shortcut, launch at login
 - [ ] Automatic updates (Sparkle) and a Homebrew cask
+
+## Using Kapt
+
+Kapt works like Kap, so Kap users can switch without relearning anything:
+
+| | |
+|---|---|
+| **Click** the menu bar icon | Open the selection overlay. Drag an area, or use the bar: crop (exact size and ratio), app windows, fullscreen, record |
+| **Right-click** the menu bar icon | Settings, microphone, system audio, Open Video…, Export History, Quit |
+| **While recording**: click / ⌥-click / right-click | Stop / pause / menu with the elapsed time |
+| In the overlay | **Shift** locks the ratio, **Option** resizes from the centre, arrow keys nudge, **Return** records, **Esc** closes |
+| In the editor | Hover the video to trim; **Space** plays, **I**/**O** set in and out, ←/→ step a frame; pick size, FPS, format and destination, then **Convert** |
 
 ## Is Kapt right for you?
 
@@ -84,9 +97,9 @@ Kapt is in active development and has no release yet.
 
 Requires an **Apple Silicon Mac** (M1 or later) with **macOS 26 or later**.
 
-There is no release yet. When the first version ships, a disk image will be on the
-[Releases page](https://github.com/lokielse/Kapt/releases); automatic updates and a Homebrew cask
-follow later. Until then, [build from source](#build-from-source).
+Download the disk image from the [Releases page](https://github.com/lokielse/Kapt/releases), open it and
+drag Kapt to Applications. Automatic updates and a Homebrew cask follow later. You can also
+[build from source](#build-from-source).
 
 ## FAQ
 

@@ -6,7 +6,6 @@
       "package-name": "Kapt",
       "include-component-in-tag": false,
       "initial-version": "0.1.0",
-      "release-as": "0.1.0",
       "last-release-sha": "34c0b4633322c9fd4dcf4fce997e389d1f1ec1a4",
       "bump-minor-pre-major": true,
       "draft": true,
