@@ -32,6 +32,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         actionBarController = actionBar
         statusItemController = StatusItemController(coordinator: coordinator)
+        ExportQueue.shared.onJobFinished = { ExportHistoryController.shared.record($0) }
+        AppActions.showExportHistory = { ExportHistoryController.shared.show() }
         coordinator.runAutomaticRecordingIfRequested()
     }
 }
