@@ -19,6 +19,12 @@ final class ActionBarPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
+/// The bar's panel is not key while the user edits the selection, so without first-mouse the first
+/// click (on Record, say) would only focus the panel.
+private final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
 @MainActor
 final class ActionBarController {
     let bar = ActionBarModel()
@@ -36,7 +42,7 @@ final class ActionBarController {
     init(overlay: OverlayController, coordinator: SessionCoordinator) {
         self.overlay = overlay
         self.coordinator = coordinator
-        hosting = NSHostingView(rootView: AnyView(EmptyView()))
+        hosting = FirstMouseHostingView(rootView: AnyView(EmptyView()))
         let glass = NSGlassEffectView()
         glass.cornerRadius = 16
         glass.contentView = hosting

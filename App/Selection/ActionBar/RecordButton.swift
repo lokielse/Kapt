@@ -36,6 +36,7 @@ struct RecordButton: View {
             .onEnded { _ in pressed = false })
         .focusable(hasSelection)
         .focused($focused)
+        .focusEffectDisabled() // the ring's own colour shows focus; no system focus halo
         .onKeyPress(.return) { fire() }
         .onKeyPress(.space) { fire() }
         .help("Start recording")

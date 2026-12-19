@@ -36,6 +36,9 @@ final class EditorController: NSObject, NSWindowDelegate {
             window.applyInitialSize()
             DockPolicy.windowOpened()
             window.makeKeyAndOrderFront(nil)
+            // Kapt is usually not the active app when a recording stops (the click went to the menu bar),
+            // so the editor would open behind the frontmost app's windows.
+            NSApp.activate()
         }
     }
 
