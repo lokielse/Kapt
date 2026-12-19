@@ -121,10 +121,7 @@ final class DevRecorderController: NSObject {
     // MARK: Export
 
     private func exportAndReveal(_ recording: URL) async throws {
-        send(.export)
         defer {
-            send(.exportFinished)
-            send(.closeEditor)
             try? FileManager.default.removeItem(at: recording)
         }
         let asset = AVURLAsset(url: recording)

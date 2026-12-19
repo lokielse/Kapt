@@ -1,6 +1,8 @@
 import Foundation
 
-/// The lifecycle of one recording session. Only one session exists at a time.
+/// The capture lifecycle: selecting an area, recording it, and finishing the file.
+/// Editing and exporting are separate per-file lifecycles (UI spec §9.1), so a new selection can
+/// start while editors are open or exports run.
 public enum SessionState: Equatable, Sendable {
     case idle
     case selecting
@@ -8,8 +10,6 @@ public enum SessionState: Equatable, Sendable {
     case recording
     case paused
     case finishing
-    case editing(URL)
-    case exporting(URL)
     case failed(String)
 }
 
@@ -24,10 +24,6 @@ public enum SessionEvent: Equatable, Sendable {
     case stop
     case recordingFinished(URL)
     case recordingFailed(String)
-    case export
-    case exportFinished
-    case exportFailed(String)
-    case closeEditor
     case dismissError
 }
 
@@ -44,23 +40,19 @@ public enum SessionReducer {
         case (.paused, .resume): .recording
         case (.recording, .stop), (.paused, .stop): .finishing
         case (.recording, .cancel), (.paused, .cancel): .idle
-        case let (.finishing, .recordingFinished(url)): .editing(url)
+        case (.finishing, .recordingFinished): .idle
         case let (.finishing, .recordingFailed(message)): .failed(message)
-        case let (.editing(url), .export): .exporting(url)
-        case (.editing, .closeEditor): .idle
-        case let (.exporting(url), .exportFinished),
-             let (.exporting(url), .exportFailed),
-             let (.exporting(url), .cancel): .editing(url)
         case (.failed, .dismissError): .idle
         default: state
         }
     }
 
-    /// The event the global start/stop shortcut triggers in a given state, if any.
-    public static func shortcutEvent(for state: SessionState) -> SessionEvent? {
+    /// The event the global "Toggle Kapt" shortcut triggers in a given state, if any.
+    /// While selecting it starts recording only when a selection exists (Kap behaviour).
+    public static func shortcutEvent(for state: SessionState, hasSelection: Bool) -> SessionEvent? {
         switch state {
         case .idle: .beginSelection
-        case .selecting: .confirmSelection
+        case .selecting: hasSelection ? .confirmSelection : nil
         case .recording, .paused: .stop
         default: nil
         }
