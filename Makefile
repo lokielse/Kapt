@@ -15,7 +15,7 @@ gifski:
 	scripts/fetch-gifski.sh
 
 # Release build + build/Kapt.dmg. Ad-hoc signed unless KAPT_SIGN_IDENTITY is set (see the script).
-dist: project gifski
+dist: gifski
 	scripts/release/package.sh
 
 # App icon (original artwork, drawn in code). The menu bar icon lives in App/MenuBarIcon.swift.

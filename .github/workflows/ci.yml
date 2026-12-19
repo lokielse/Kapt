@@ -16,3 +16,13 @@ jobs:
         run: make project
       - name: Build app
         run: xcodebuild -project Kapt.xcodeproj -scheme Kapt -configuration Debug -derivedDataPath build build CODE_SIGNING_ALLOWED=NO
+      # Same packaging as a release (ad-hoc signed), so release-only breakage shows up on the PR.
+      - name: Package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: make dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Kapt-${{ github.sha }}
+          path: build/Kapt.dmg
+          if-no-files-found: error

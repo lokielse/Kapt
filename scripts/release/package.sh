@@ -18,7 +18,8 @@ dmg=build/Kapt.dmg
 stage=build/dmg
 
 [[ -x App/Resources/Helpers/gifski ]] || { echo "App/Resources/Helpers/gifski is missing: run 'make gifski'" >&2; exit 1; }
-[[ -d Kapt.xcodeproj ]] || xcodegen generate
+# Regenerate after the helper exists: project.yml only copies Helpers/ if it was there at generation time.
+xcodegen generate
 
 # Sign by hand afterwards: one place controls flags for the app and the bundled helper.
 xcodebuild -project Kapt.xcodeproj -scheme Kapt -configuration Release -derivedDataPath $derived \
