@@ -8,5 +8,11 @@ struct KaptApp: App {
     var body: some Scene {
         // Kapt is a menu bar app; its windows are AppKit-managed (see AppDelegate).
         Settings { EmptyView() }
+            .commands {
+                CommandGroup(replacing: .saveItem) {
+                    Button("Save Original…") { EditorController.shared.saveOriginalForKeyWindow() }
+                        .keyboardShortcut("s")
+                }
+            }
     }
 }

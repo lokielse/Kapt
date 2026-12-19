@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Defaults.register()
+        ExportQueue.cleanUpAtLaunch()
         let coordinator = SessionCoordinator()
         self.coordinator = coordinator
         coordinator.onRecordingFinished = { url, scale in

@@ -8,6 +8,14 @@ struct EditorView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        if case let .converting(id) = document.mode, let job = ExportQueue.shared.jobs.first(where: { $0.id == id }) {
+            ConversionView(document: document, job: job, thumbnails: thumbnails)
+        } else {
+            editor
+        }
+    }
+
+    private var editor: some View {
         VStack(spacing: 0) {
             ZStack(alignment: .bottom) {
                 PlayerView(player: document.player)

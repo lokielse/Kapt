@@ -9,7 +9,11 @@ final class EditorController: NSObject, NSWindowDelegate {
     private var confirmedClose: Set<URL> = []
     /// Decides whether a closed new recording's `.mov` can be deleted now (exports may still read it).
     var sourceClosed: (EditorDocument) -> Void = { document in
-        if document.isNewRecording { try? FileManager.default.removeItem(at: document.sourceURL) }
+        ExportQueue.shared.sourceEditorClosed(document.sourceURL, isNewRecording: document.isNewRecording)
+    }
+
+    func saveOriginalForKeyWindow() {
+        (NSApp.keyWindow as? EditorWindow)?.saveOriginal()
     }
 
     func open(_ url: URL, isNewRecording: Bool, pointScale: CGFloat = 1) {

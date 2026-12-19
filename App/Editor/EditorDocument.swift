@@ -5,7 +5,7 @@ import Observation
 /// One file open in the editor: playback, trim range and export options.
 @MainActor @Observable
 final class EditorDocument {
-    enum Mode: Equatable { case editing }
+    enum Mode: Equatable { case editing, converting(UUID) }
 
     let sourceURL: URL
     let isNewRecording: Bool
